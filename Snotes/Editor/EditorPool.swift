@@ -9,6 +9,7 @@ final class EditorPool {
 
     private var editors: [ObjectIdentifier: NoteEditor] = [:]
     private var documentToFocus: NoteDocument?
+    private var pendingReveal: (document: NoteDocument, query: String, forFind: Bool)?
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -18,6 +19,26 @@ final class EditorPool {
     /// Gives the cursor to this note's editor when it is next shown.
     func focusWhenShown(_ document: NoteDocument) {
         documentToFocus = document
+    }
+
+    /// Highlights `query` in this note's editor, once it is on screen.
+    func reveal(_ query: String, in document: NoteDocument, forFind: Bool) {
+        pendingReveal = (document, query, forFind)
+        DispatchQueue.main.async { self.performPendingReveal() }
+    }
+
+    func cancelReveal() {
+        pendingReveal = nil
+    }
+
+    private func performPendingReveal() {
+        guard let pendingReveal,
+              let editor = editors[ObjectIdentifier(pendingReveal.document)],
+              editor.scrollView.window != nil,
+              !editor.isAwaitingRestore
+        else { return }
+        self.pendingReveal = nil
+        editor.reveal(pendingReveal.query, forFind: pendingReveal.forFind)
     }
 
     /// Gives the cursor to this note's editor now, if it is on screen.
@@ -47,11 +68,17 @@ final class EditorPool {
         let saved = existing == nil ? savedPosition(for: document) : nil
         let wantsFocus = documentToFocus === document
         if wantsFocus { documentToFocus = nil }
-        guard saved != nil || wantsFocus else { return }
+        if saved != nil { editor.isAwaitingRestore = true }
+        let wantsReveal = pendingReveal?.document === document
+        guard saved != nil || wantsFocus || wantsReveal else { return }
         // The view has no window or size until SwiftUI finishes this update.
         DispatchQueue.main.async {
-            if let saved { editor.restore(saved) }
+            if let saved {
+                editor.restore(saved)
+                editor.isAwaitingRestore = false
+            }
             if wantsFocus { editor.textView.window?.makeFirstResponder(editor.textView) }
+            self.performPendingReveal()
         }
     }
 

@@ -16,6 +16,8 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
     let textView: NSTextView
     private let undo = UndoManager()
     private var loadedRevision: Int?
+    /// True from creation with a saved position until it has been restored.
+    var isAwaitingRestore = false
 
     init(document: NoteDocument) {
         self.document = document
@@ -59,6 +61,24 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         scrollView.reflectScrolledClipView(scrollView.contentView)
     }
 
+    /// Selects and highlights the first match of `query`, if there is one.
+    ///
+    /// - Parameter forFind: also make it the text that ⌘G and ⌘F look for.
+    func reveal(_ query: String, forFind: Bool) {
+        let text = textView.string
+        guard let match = TextSearch.firstMatch(of: query, in: text) else { return }
+        let range = NSRange(match, in: text)
+        textView.setSelectedRange(range)
+        textView.scrollRangeToVisible(range)
+        textView.showFindIndicator(for: range)
+        guard forFind else { return }
+        // This is "Use Selection for Find". Writing the find pasteboard
+        // directly is not noticed until later.
+        let action = NSMenuItem()
+        action.tag = NSTextFinder.Action.setSearchString.rawValue
+        textView.performTextFinderAction(action)
+    }
+
     func textDidChange(_ notification: Notification) {
         document.textDidChange { [textView] in textView.string }
     }
@@ -79,6 +99,8 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
     private func configure() {
         textView.delegate = self
         textView.allowsUndo = true
+        textView.usesFindBar = true
+        textView.isIncrementalSearchingEnabled = true
         textView.isRichText = false
         textView.importsGraphics = false
         textView.font = .monospacedSystemFont(ofSize: 13, weight: .regular)

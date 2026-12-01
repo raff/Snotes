@@ -10,7 +10,14 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 - [ ] Live external changes: update while the app is in front, iCloud conflict
       versions, follow renames
 - [ ] Load evicted iCloud files without blocking the window
-- [ ] Find/replace in note, search all notes
+- [x] Find/replace in note, search all notes
+
+## Search improvements
+
+- [ ] Step through matches across notes from the editor: after the last match in
+      a note, move to the first match in the next result, and the reverse for
+      previous. Today ⌘G stays within the open note, and changing notes means
+      going back to the list.
 
 ## v2 — rich text and rich paste
 

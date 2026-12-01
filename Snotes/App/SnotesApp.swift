@@ -9,11 +9,18 @@ struct SnotesApp: App {
         Window("Snotes", id: "main") {
             ContentView(editors: delegate.editors)
                 .environment(delegate.store)
+                .environment(delegate.search)
                 .frame(minWidth: 600, minHeight: 360)
         }
         .defaultSize(width: 1000, height: 700)
         .commands {
-            NoteCommands(store: delegate.store, editors: delegate.editors)
+            // The Edit menu's Find, spelling and text commands.
+            TextEditingCommands()
+            NoteCommands(
+                store: delegate.store,
+                search: delegate.search,
+                editors: delegate.editors
+            )
         }
 
         Settings {

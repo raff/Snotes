@@ -16,7 +16,7 @@ public final class NoteDocument {
     }
 
     /// Larger files are not opened in the editor.
-    static let sizeLimit = 10_000_000
+    nonisolated static let sizeLimit = 10_000_000
 
     public private(set) var url: URL
     public private(set) var content = Content.text

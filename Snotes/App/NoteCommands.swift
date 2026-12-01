@@ -7,6 +7,10 @@ struct NoteActions {
     let moveToTrash: () -> Void
 }
 
+extension Notification.Name {
+    static let searchAllNotes = Notification.Name("searchAllNotes")
+}
+
 extension FocusedValues {
     /// Present only while the sidebar has the keyboard, so that ⌘⌫ keeps its
     /// text-editing meaning everywhere else.
@@ -15,19 +19,30 @@ extension FocusedValues {
 
 struct NoteCommands: Commands {
     let store: NoteStore
+    let search: NoteSearch
     let editors: EditorPool
     @FocusedValue(\.noteActions) private var actions
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("New Note") { store.newNote(focusing: editors) }
-                .keyboardShortcut("n")
+            Button("New Note") {
+                // An empty note matches no search, so would not be listed.
+                search.query = ""
+                store.newNote(focusing: editors)
+            }
+            .keyboardShortcut("n")
             Divider()
             Button("Rename") { actions?.rename() }
                 .disabled(actions == nil)
             Button("Move to Trash") { actions?.moveToTrash() }
                 .keyboardShortcut(.delete)
                 .disabled(actions == nil)
+        }
+        CommandGroup(after: .textEditing) {
+            Button("Search All Notes") {
+                NotificationCenter.default.post(name: .searchAllNotes, object: nil)
+            }
+            .keyboardShortcut("f", modifiers: [.command, .shift])
         }
     }
 }

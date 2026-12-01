@@ -4,8 +4,11 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(NoteStore.self) private var store
+    @Environment(NoteSearch.self) private var search
     let editors: EditorPool
     @State private var noteToRename: Note.ID?
+    @State private var columns = NavigationSplitViewVisibility.automatic
+    @State private var wantsSearchFocus = false
 
     var body: some View {
         @Bindable var store = store
@@ -19,6 +22,11 @@ struct ContentView: View {
                 presenting: store.errorMessage
             ) { _ in } message: { Text($0) }
             .task { store.open() }
+            .onChange(of: store.state) { search.query = "" }
+            .onReceive(NotificationCenter.default.publisher(for: .searchAllNotes)) { _ in
+                columns = .all
+                wantsSearchFocus = true
+            }
             .onReceive(NotificationCenter.default.publisher(
                 for: NSApplication.didBecomeActiveNotification
             )) { _ in
@@ -31,11 +39,16 @@ struct ContentView: View {
         case .loading:
             ProgressView()
         case .ready:
-            NavigationSplitView {
-                SidebarView(noteToRename: $noteToRename)
+            NavigationSplitView(columnVisibility: $columns) {
+                SidebarView(
+                    editors: editors,
+                    noteToRename: $noteToRename,
+                    wantsSearchFocus: $wantsSearchFocus
+                )
                     .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 400)
                     .toolbar {
                         Button("New Note", systemImage: "plus") {
+                            search.query = ""
                             store.newNote(focusing: editors)
                         }
                         .help("New Note (⌘N)")

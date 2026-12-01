@@ -221,6 +221,19 @@ public final class NoteStore {
         documents.values.filter(\.isDirty).map(\.url.lastPathComponent).sorted()
     }
 
+    /// The edited text of notes in the current folder that is not yet on disk.
+    var unsavedTexts: [Note.ID: String] {
+        guard case .ready(let folder) = state else { return [:] }
+        var texts: [Note.ID: String] = [:]
+        for document in documents.values where document.isDirty {
+            let name = document.url.lastPathComponent
+            if key(folder.appending(path: name)) == key(document.url) {
+                texts[name] = document.text
+            }
+        }
+        return texts
+    }
+
     static func nextUntitledNumber(after notes: [Note]) -> Int {
         let numbers = notes.compactMap { note -> Int? in
             let title = Note.title(forFilename: note.id)

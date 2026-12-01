@@ -43,7 +43,7 @@ collaborating with other people.
 | Rename | Click the title in the top bar, which is the only title shown. Return in the sidebar, the context menu or File > Rename put the cursor there. Return applies, Esc cancels |
 | Delete | ⌘⌫ with the sidebar focused, the context menu or File > Move to Trash. No confirmation |
 | Find / replace | ⌘F / ⌥⌘F, ⌘G for next |
-| Search all notes | ⇧⌘F focuses the sidebar field; Esc clears it |
+| Search all notes | ⇧⌘F focuses the sidebar field. ↑ ↓ move through results, Return goes to the match, Esc clears. A new note also clears it |
 | Show in Finder | Context menu |
 
 - There is no "open" or "closed" state (unlike BBEdit's open-documents list):
@@ -147,10 +147,18 @@ Nothing is merged automatically and nothing is discarded.
 ## 6. Search
 
 - **Within a note:** `NSTextView`'s find bar with incremental highlighting.
-- **All notes:** case- and diacritic-insensitive match on title and body (text
-  files only), over text cached in memory. The sidebar shows matches with a one-line excerpt;
-  selecting one jumps to the first hit. Adequate for thousands of small notes;
-  add an index only if it becomes slow.
+  After choosing a search result, ⌘G finds the next match of the same text.
+- **All notes:** case- and diacritic-insensitive match of the whole query on
+  title and body (text files only). The sidebar shows matches in list order with
+  a one-line excerpt, and the first match is highlighted in the open note.
+  The open note stays open even when it is not among the results.
+- Files are read in the background and cached until their size or modification
+  date changes. Unsaved edits are searched as typed.
+- A file evicted from this Mac is not waited for: it is matched by title only,
+  the sidebar says how many there are, and a download is requested so that a
+  later search covers them.
+- Every query scans all notes. Adequate for thousands of small notes; add an
+  index only if it becomes slow.
 
 ## 7. Structure
 
@@ -158,7 +166,8 @@ Nothing is merged automatically and nothing is discarded.
 SnotesCore/          Swift package, shared with a future iPad app
   Sources/SnotesCore/  Note, NoteName, NoteFolder (listing), FolderLocator, NoteStore,
                        NoteDocument (autosave, conflicts), SaveSchedule,
-                       NoteFile (coordinated I/O), TextFileFormat;
+                       NoteFile (coordinated I/O), TextFileFormat,
+                       NoteSearch, TextSearch, NoteTextCache;
                        later FolderWatcher
   Tests/
 Snotes/              Mac app
@@ -166,7 +175,7 @@ Snotes/              Mac app
                        NoteCommands (File menu)
   Editor/              NoteEditor (one NSTextView per note), EditorPool
   Views/               ContentView, SidebarView, NoteDetailView, TitleField,
-                       EditorView, SettingsView
+                       EditorView, SearchField, SettingsView
 project.yml
 ```
 

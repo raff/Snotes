@@ -6,6 +6,7 @@ import SnotesCore
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let store = NoteStore()
     let editors = EditorPool()
+    private(set) lazy var search = NoteSearch(store: store)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let center = NotificationCenter.default
