@@ -43,11 +43,15 @@ final class NoteTextView: NSTextView {
     // The pointing hand shows only while ⌘ is down over a link, as that is
     // when a click opens it. Otherwise the pointer stays an I-beam.
 
+    /// Whether ⌘ is down, as of the last event. The class-level flags can lag
+    /// behind the event that is being handled.
+    private var commandIsDown = false
+
     /// Rebuilt whenever ⌘ goes down or up (see `flagsChanged`), so that the hand
     /// appears and goes at once, without waiting for the mouse to move.
     override func resetCursorRects() {
         addCursorRect(visibleRect, cursor: .iBeam)
-        guard isRichText, NSEvent.modifierFlags.contains(.command),
+        guard isRichText, commandIsDown,
               let storage = textStorage, let window else { return }
         storage.enumerateAttribute(.link, in: NSRange(location: 0, length: storage.length)) { value, range, _ in
             guard value != nil else { return }
@@ -67,6 +71,7 @@ final class NoteTextView: NSTextView {
     }
 
     override func mouseMoved(with event: NSEvent) {
+        commandIsDown = event.modifierFlags.contains(.command)
         updateCursor(atWindowPoint: event.locationInWindow, command: event.modifierFlags.contains(.command))
     }
 
@@ -76,6 +81,7 @@ final class NoteTextView: NSTextView {
 
     override func flagsChanged(with event: NSEvent) {
         super.flagsChanged(with: event)
+        commandIsDown = event.modifierFlags.contains(.command)
         window?.invalidateCursorRects(for: self)
         if let window {
             updateCursor(
