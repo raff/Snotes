@@ -43,8 +43,18 @@ final class NoteTextView: NSTextView {
     // The pointing hand shows only while ⌘ is down over a link, as that is
     // when a click opens it. Otherwise the pointer stays an I-beam.
 
+    /// Rebuilt whenever ⌘ goes down or up (see `flagsChanged`), so that the hand
+    /// appears and goes at once, without waiting for the mouse to move.
     override func resetCursorRects() {
         addCursorRect(visibleRect, cursor: .iBeam)
+        guard isRichText, NSEvent.modifierFlags.contains(.command),
+              let storage = textStorage, let window else { return }
+        storage.enumerateAttribute(.link, in: NSRange(location: 0, length: storage.length)) { value, range, _ in
+            guard value != nil else { return }
+            let screen = firstRect(forCharacterRange: range, actualRange: nil)
+            let rect = convert(window.convertFromScreen(screen), from: nil).intersection(visibleRect)
+            if !rect.isNull { addCursorRect(rect, cursor: .pointingHand) }
+        }
     }
 
     override func updateTrackingAreas() {
@@ -57,21 +67,28 @@ final class NoteTextView: NSTextView {
     }
 
     override func mouseMoved(with event: NSEvent) {
-        updateCursor(atWindowPoint: event.locationInWindow)
+        updateCursor(atWindowPoint: event.locationInWindow, command: event.modifierFlags.contains(.command))
     }
 
     override func cursorUpdate(with event: NSEvent) {
-        updateCursor(atWindowPoint: event.locationInWindow)
+        updateCursor(atWindowPoint: event.locationInWindow, command: event.modifierFlags.contains(.command))
     }
 
     override func flagsChanged(with event: NSEvent) {
         super.flagsChanged(with: event)
-        if let window { updateCursor(atWindowPoint: window.mouseLocationOutsideOfEventStream) }
+        window?.invalidateCursorRects(for: self)
+        if let window {
+            updateCursor(
+                atWindowPoint: window.mouseLocationOutsideOfEventStream,
+                command: event.modifierFlags.contains(.command)
+            )
+        }
     }
 
-    private func updateCursor(atWindowPoint point: NSPoint) {
-        let opensLink = NSEvent.modifierFlags.contains(.command)
-            && link(atWindowPoint: point) != nil
+    private func updateCursor(atWindowPoint point: NSPoint, command: Bool) {
+        // Only over the text; the pointer elsewhere is not ours to change.
+        guard visibleRect.contains(convert(point, from: nil)) else { return }
+        let opensLink = command && link(atWindowPoint: point) != nil
         (opensLink ? NSCursor.pointingHand : NSCursor.iBeam).set()
     }
 
