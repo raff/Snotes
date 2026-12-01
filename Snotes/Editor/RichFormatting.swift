@@ -33,6 +33,10 @@ extension NSTextView {
     /// Makes the selected paragraphs a list, or takes them out of it if they
     /// already are one of this kind.
     func toggleList(_ format: NSTextList.MarkerFormat) {
+        if usesTypedMarkers {
+            toggleTypedList(format)
+            return
+        }
         let isAlready = paragraphStyle(at: selectedParagraphs.location)?.textLists.last?
             .markerFormat == format
         // A list typed or imported as text ("•", "-", "1.") becomes a real one.
@@ -105,6 +109,118 @@ extension NSTextView {
         }
     }
 
+    // MARK: Lists made of typed markers
+
+    /// Notes containing tables are laid out by the older text system, which
+    /// does not draw the markers of real lists. There a list is the marker
+    /// typed in front of each line, as a document from another program has it.
+    private var usesTypedMarkers: Bool { textLayoutManager == nil }
+
+    /// The typed marker at the start of a paragraph: where it is, and its
+    /// number for a numbered one.
+    private func typedMarker(in paragraph: NSRange) -> (range: NSRange, number: Int?)? {
+        guard let match = Self.typedMarker.firstMatch(in: string, options: .anchored, range: paragraph)
+        else { return nil }
+        let text = (string as NSString).substring(with: match.range)
+        return (match.range, Int(text.prefix { $0.isNumber }))
+    }
+
+    private func toggleTypedList(_ format: NSTextList.MarkerFormat) {
+        let wantsNumbers = format == .decimal
+        let first = typedMarker(in: NSRange(location: selectedParagraphs.location, length: selectedParagraphs.length))
+        let isAlready = first.map { ($0.number != nil) == wantsNumbers } ?? false
+        removeTypedMarkers()
+        changeParagraphs { style in
+            style.textLists = []
+            style.headIndent = isAlready ? 0 : Self.indentStep
+            style.firstLineHeadIndent = isAlready ? 0 : Self.indentStep / 2
+            style.tabStops = isAlready ? [] : [NSTextTab(textAlignment: .left, location: Self.indentStep)]
+        }
+        guard !isAlready else { return }
+        let range = selectedParagraphs
+        var starts: [Int] = []
+        var location = range.location
+        while location < NSMaxRange(range) {
+            let paragraph = (string as NSString).paragraphRange(for: NSRange(location: location, length: 0))
+            // Blank lines are not items.
+            if (string as NSString).substring(with: paragraph).trimmingCharacters(in: .newlines).isEmpty == false {
+                starts.append(paragraph.location)
+            }
+            location = max(NSMaxRange(paragraph), location + 1)
+        }
+        // From the end, so earlier positions stay valid.
+        for (index, start) in starts.enumerated().reversed() {
+            insertMarker(wantsNumbers ? "\(index + 1).\t" : "•\t", at: start)
+        }
+    }
+
+    /// Inserts marker text that looks like the text after it, but is neither a
+    /// link nor struck through.
+    private func insertMarker(_ marker: String, at location: Int) {
+        var attributes = textStorage.flatMap { storage in
+            location < storage.length ? storage.attributes(at: location, effectiveRange: nil) : nil
+        } ?? typingAttributes
+        if attributes[.link] != nil { attributes[.foregroundColor] = NSColor.textColor }
+        for key in [NSAttributedString.Key.link, .underlineStyle, .strikethroughStyle, .backgroundColor] {
+            attributes[key] = nil
+        }
+        insertText(
+            NSAttributedString(string: marker, attributes: attributes),
+            replacementRange: NSRange(location: location, length: 0)
+        )
+    }
+
+    /// Return in a line that starts with a typed marker: the next line gets the
+    /// next marker, or, if the line has only a marker, the list ends.
+    private func continueTypedList() -> Bool {
+        guard selectedRange().length == 0 else { return false }
+        let paragraph = selectedParagraphs
+        guard let marker = typedMarker(in: paragraph),
+              selectedRange().location >= NSMaxRange(marker.range)
+        else { return false }
+        let rest = (string as NSString)
+            .substring(with: NSRange(location: NSMaxRange(marker.range), length: paragraph.length - marker.range.length))
+            .trimmingCharacters(in: .newlines)
+        if rest.isEmpty {
+            insertText("", replacementRange: marker.range)
+            changeParagraphs { style in
+                style.headIndent = 0
+                style.firstLineHeadIndent = 0
+                style.tabStops = []
+            }
+            // The items after it move up one.
+            if let number = marker.number {
+                renumberTypedList(from: NSMaxRange(selectedParagraphs), number: number)
+            }
+            return true
+        }
+        var next = (string as NSString).substring(with: marker.range)
+        if let number = marker.number {
+            next = next.replacingOccurrences(of: String(number), with: String(number + 1), options: .anchored)
+        }
+        insertText("\n", replacementRange: selectedRange())
+        insertMarker(next, at: selectedRange().location)
+        if let number = marker.number { renumberTypedList(from: selectedParagraphs.location, number: number + 1) }
+        return true
+    }
+
+    /// Makes the numbered lines after a new one count on from it.
+    private func renumberTypedList(from start: Int, number: Int) {
+        let cursor = selectedRange()
+        var location = start
+        var expected = number
+        while location < (string as NSString).length {
+            let paragraph = (string as NSString).paragraphRange(for: NSRange(location: location, length: 0))
+            guard let marker = typedMarker(in: paragraph), let found = marker.number else { break }
+            if found != expected {
+                insertText(String(expected), replacementRange: NSRange(location: marker.range.location, length: String(found).count))
+            }
+            location = NSMaxRange((string as NSString).paragraphRange(for: NSRange(location: location, length: 0)))
+            expected += 1
+        }
+        setSelectedRange(cursor)
+    }
+
     /// The list style of the paragraph with the cursor, if it is in a list.
     private var listStyleAtCursor: NSParagraphStyle? {
         guard selectedRange().length == 0 else { return nil }
@@ -114,11 +230,16 @@ extension NSTextView {
         return style.flatMap { $0.textLists.isEmpty ? nil : $0 }
     }
 
-    var isInList: Bool { listStyleAtCursor != nil }
+    var isInList: Bool {
+        if listStyleAtCursor != nil { return true }
+        return usesTypedMarkers && selectedRange().length == 0
+            && typedMarker(in: selectedParagraphs).map { selectedRange().location >= NSMaxRange($0.range) } == true
+    }
 
     /// What Return does in a list: a new item, or, in an empty item, leaving
     /// the list. False when the cursor is not in a list.
     func continueList() -> Bool {
+        if usesTypedMarkers { return continueTypedList() }
         guard let style = listStyleAtCursor, let storage = textStorage else { return false }
         let paragraph = selectedParagraphs
         let text = (string as NSString).substring(with: paragraph).trimmingCharacters(in: .newlines)

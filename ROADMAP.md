@@ -49,8 +49,10 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
       the level. Links: ⌘K adds, ⌘-click opens (a plain click places the cursor), the menu removes.
       Making a list from lines that start with a typed "•", "-" or "1." removes
       those characters.
-      Known gap: a list started on the empty last line shows no bullet until
-      text is typed.
+      Known gaps: a list started on the empty last line shows no bullet until
+      text is typed; in a note with a table (which the system lays out with its
+      older text engine, one that draws no list markers) lists are made of typed
+      markers, with no nesting and with renumbering only when pressing Return.
 - [ ] Format bar: show which styles apply to the selection
 - [x] Separate font settings for rich notes: font and size for new notes
       and text with no font of its own, with a checkbox to list only the fonts

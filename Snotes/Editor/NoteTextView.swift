@@ -32,17 +32,63 @@ final class NoteTextView: NSTextView {
     /// ⌘-click follows a link; a plain click places the cursor in it, so that
     /// its text can still be edited.
     override func mouseDown(with event: NSEvent) {
-        if event.modifierFlags.contains(.command), isRichText, let storage = textStorage {
-            let index = characterIndexForInsertion(at: convert(event.locationInWindow, from: nil))
-            for candidate in [index, index - 1] where candidate >= 0 && candidate < storage.length {
-                if let value = storage.attribute(.link, at: candidate, effectiveRange: nil),
-                   let url = Self.url(from: value) {
-                    NSWorkspace.shared.open(url)
-                    return
-                }
-            }
+        if event.modifierFlags.contains(.command),
+           let url = link(atWindowPoint: event.locationInWindow) {
+            NSWorkspace.shared.open(url)
+            return
         }
         super.mouseDown(with: event)
+    }
+
+    // The pointing hand shows only while ⌘ is down over a link, as that is
+    // when a click opens it. Otherwise the pointer stays an I-beam.
+
+    override func resetCursorRects() {
+        addCursorRect(visibleRect, cursor: .iBeam)
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        addTrackingArea(NSTrackingArea(
+            rect: .zero,
+            options: [.mouseMoved, .cursorUpdate, .activeInKeyWindow, .inVisibleRect],
+            owner: self
+        ))
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        updateCursor(atWindowPoint: event.locationInWindow)
+    }
+
+    override func cursorUpdate(with event: NSEvent) {
+        updateCursor(atWindowPoint: event.locationInWindow)
+    }
+
+    override func flagsChanged(with event: NSEvent) {
+        super.flagsChanged(with: event)
+        if let window { updateCursor(atWindowPoint: window.mouseLocationOutsideOfEventStream) }
+    }
+
+    private func updateCursor(atWindowPoint point: NSPoint) {
+        let opensLink = NSEvent.modifierFlags.contains(.command)
+            && link(atWindowPoint: point) != nil
+        (opensLink ? NSCursor.pointingHand : NSCursor.iBeam).set()
+    }
+
+    /// The link under a point, if the point is on the link's text.
+    private func link(atWindowPoint windowPoint: NSPoint) -> URL? {
+        guard isRichText, let storage = textStorage, let window else { return nil }
+        let point = convert(windowPoint, from: nil)
+        guard visibleRect.contains(point) else { return nil }
+        let index = characterIndexForInsertion(at: point)
+        for candidate in [index, index - 1] where candidate >= 0 && candidate < storage.length {
+            guard let value = storage.attribute(.link, at: candidate, effectiveRange: nil),
+                  let url = Self.url(from: value)
+            else { continue }
+            let screen = firstRect(forCharacterRange: NSRange(location: candidate, length: 1), actualRange: nil)
+            if convert(window.convertFromScreen(screen), from: nil).contains(point) { return url }
+        }
+        return nil
     }
 
     override func drawBackground(in rect: NSRect) {
