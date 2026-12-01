@@ -50,9 +50,12 @@ final class NoteTextView: NSTextView {
     /// Rebuilt whenever ⌘ goes down or up (see `flagsChanged`), so that the hand
     /// appears and goes at once, without waiting for the mouse to move.
     override func resetCursorRects() {
-        addCursorRect(visibleRect, cursor: .iBeam)
-        guard isRichText, commandIsDown,
-              let storage = textStorage, let window else { return }
+        // Overlapping regions have no defined order, so while ⌘ is down the
+        // I-beam region is left out and only the links have one.
+        guard isRichText, commandIsDown, let storage = textStorage, let window else {
+            addCursorRect(visibleRect, cursor: .iBeam)
+            return
+        }
         storage.enumerateAttribute(.link, in: NSRange(location: 0, length: storage.length)) { value, range, _ in
             guard value != nil else { return }
             let screen = firstRect(forCharacterRange: range, actualRange: nil)
@@ -83,11 +86,14 @@ final class NoteTextView: NSTextView {
         super.flagsChanged(with: event)
         commandIsDown = event.modifierFlags.contains(.command)
         window?.invalidateCursorRects(for: self)
-        if let window {
-            updateCursor(
-                atWindowPoint: window.mouseLocationOutsideOfEventStream,
-                command: event.modifierFlags.contains(.command)
-            )
+        let command = commandIsDown
+        // Also once this event is done, as the system may set a pointer of its
+        // own after it.
+        for delay in [0.0, 0.05] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self, let window = self.window, self.commandIsDown == command else { return }
+                self.updateCursor(atWindowPoint: window.mouseLocationOutsideOfEventStream, command: command)
+            }
         }
     }
 
