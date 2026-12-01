@@ -13,6 +13,7 @@ struct NoteDetailView: View {
     @AppStorage(PreferenceKey.tabWidth) private var tabWidth = EditorStyle.defaultTabWidth
     @AppStorage(PreferenceKey.allFonts) private var allFonts = false
     @AppStorage(PreferenceKey.highlightsCurrentLine) private var highlightsCurrentLine = false
+    @AppStorage(PreferenceKey.showsLineNumbers) private var showsLineNumbers = false
     @AppStorage(PreferenceKey.richFontFamily) private var richFontFamily = EditorStyle.systemMonospaced
     @AppStorage(PreferenceKey.richFontSize) private var richFontSize = EditorStyle.defaultRichFontSize
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
@@ -43,6 +44,7 @@ struct NoteDetailView: View {
                             fontSize: fontSize,
                             allFonts: allFonts,
                             highlightsCurrentLine: highlightsCurrentLine,
+                            showsLineNumbers: showsLineNumbers,
                             richFontFamily: richFontFamily,
                             richFontSize: richFontSize,
                             tabWidth: tabWidth

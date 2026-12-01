@@ -33,6 +33,7 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         super.init()
         configure()
         textView.highlightsCurrentLine = style.highlightsCurrentLine
+        showLineNumbers(style.showsLineNumbers && !isRich)
         // Bold with nothing selected changes only what is typed next.
         NotificationCenter.default.addObserver(
             forName: NSTextView.didChangeTypingAttributesNotification,
@@ -109,7 +110,19 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         guard self.style != style else { return }
         self.style = style
         textView.highlightsCurrentLine = style.highlightsCurrentLine
+        showLineNumbers(style.showsLineNumbers && !isRich)
         applyStyle()
+    }
+
+    private func showLineNumbers(_ show: Bool) {
+        if show, scrollView.verticalRulerView as? LineNumberRuler == nil {
+            scrollView.verticalRulerView = LineNumberRuler(textView: textView, scrollView: scrollView)
+            scrollView.hasVerticalRuler = true
+        }
+        scrollView.rulersVisible = show
+        (scrollView.verticalRulerView as? LineNumberRuler)?.font = .monospacedDigitSystemFont(
+            ofSize: max(9, style.fontSize * 0.85), weight: .regular
+        )
     }
 
     var position: Position {

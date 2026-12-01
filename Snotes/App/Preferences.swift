@@ -10,6 +10,7 @@ enum PreferenceKey {
     static let allFonts = "editorAllFonts"
     static let highlightsCurrentLine = "editorHighlightsCurrentLine"
     static let showsStatusBar = "showsStatusBar"
+    static let showsLineNumbers = "editorShowsLineNumbers"
     static let newNotesAreRich = "newNotesAreRich"
     static let showsFormatBar = "showsFormatBar"
     static let richFontFamily = "richFontFamily"
@@ -71,6 +72,7 @@ struct EditorStyle: Equatable {
     /// Whether any installed font may be used, not only fixed-width ones.
     var allFonts = false
     var highlightsCurrentLine = false
+    var showsLineNumbers = false
     /// For rich notes: the font of text that has none of its own, such as in a
     /// new note. "" means the system font.
     var richFontFamily = systemMonospaced
