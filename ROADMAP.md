@@ -1,0 +1,62 @@
+# Snotes — roadmap
+
+v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
+
+## v1 — plain text
+
+- [x] Skeleton app, iCloud Drive folder, note list
+- [x] Editor, new note, autosave, save on quit, conflict copy on save
+- [ ] Rename, delete to Trash
+- [ ] Live external changes: update while the app is in front, iCloud conflict
+      versions, follow renames
+- [ ] Load evicted iCloud files without blocking the window
+- [ ] Find/replace in note, search all notes
+
+## v2 — rich text and rich paste
+
+- [ ] Per-note format: plain (`.txt`) or rich (`.rtf`, or `.rtfd` once it has images)
+- [ ] "New Rich Note" command; default format setting
+- [ ] Font, style, color and list controls
+- [ ] Rich paste in rich notes; "Paste and Match Style"
+- [ ] Convert between plain and rich (warn that formatting will be lost)
+- [ ] Global search over rich note text
+
+Feasibility: `NSTextView` already reads RTF and HTML from the clipboard, so
+copying from Word or a web page should keep fonts, styles, colors and simple
+lists with little code. Tables, images, footnotes and complex layout may be
+lossy. Test with real Word documents before promising any of those.
+
+## v3 — editor comforts
+
+- [ ] Line numbers
+- [ ] Status bar (line, column, character and word counts)
+- [ ] Soft wrap toggle, current line highlight
+- [ ] Font and tab width settings
+- [ ] Sidebar sort options (title, modified, created), pinned notes
+
+## v4 — Markdown
+
+- [ ] `.md` notes
+- [ ] Preview, toggled or side by side
+- [ ] Choose a renderer (code blocks and tables need more than the built-in
+      `AttributedString` Markdown support)
+
+## iPad app (wanted, not yet scheduled)
+
+- [ ] Two-pane UI like the Mac app, reusing `SnotesCore`
+- [ ] Pick the `Snotes` iCloud Drive folder once and remember it
+- [ ] Editor based on `UITextView`, with its built-in find
+- [ ] Test change detection and downloading of evicted files
+
+## Ideas, unscheduled
+
+- Import existing text files by drag and drop
+- Folders or tags
+- Syntax highlighting for code snippets
+- Regular expression search
+- Tabs or multiple windows
+- Global hotkey for quick capture
+- "Recently deleted" and version history
+- Export (PDF, HTML)
+- iPhone app
+- Signed and notarized builds; App Store (needs sandboxing)
