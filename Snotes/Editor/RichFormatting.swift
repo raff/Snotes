@@ -35,6 +35,8 @@ extension NSTextView {
     func toggleList(_ format: NSTextList.MarkerFormat) {
         let isAlready = paragraphStyle(at: selectedParagraphs.location)?.textLists.last?
             .markerFormat == format
+        // One list shared by all the paragraphs: each list numbers its own items.
+        let list = NSTextList(markerFormat: format, options: 0)
         changeParagraphs { style in
             if isAlready {
                 style.textLists = []
@@ -42,7 +44,6 @@ extension NSTextView {
                 style.headIndent = 0
             } else {
                 var lists = style.textLists
-                let list = NSTextList(markerFormat: format, options: 0)
                 if lists.isEmpty { lists = [list] } else { lists[lists.count - 1] = list }
                 Self.setIndents(of: style, forLevel: lists.count)
                 style.textLists = lists
