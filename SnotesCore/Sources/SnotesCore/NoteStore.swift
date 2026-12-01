@@ -15,10 +15,19 @@ public final class NoteStore {
 
     public static let folderDefaultsKey = "notesFolderPath"
     static let selectionDefaultsKey = "lastSelectedNote"
+    static let sortDefaultsKey = "noteSort"
 
     public private(set) var state: State = .loading
-    /// Favorites first, then the rest by title.
+    /// Favorites first, then the rest in the chosen order.
     public private(set) var notes: [Note] = []
+    /// How the notes after the favorites are ordered.
+    public var sort = NoteSort.title {
+        didSet {
+            guard sort != oldValue else { return }
+            defaults.set(sort.rawValue, forKey: Self.sortDefaultsKey)
+            show(listing)
+        }
+    }
     /// Favorite filenames in order, including any whose file is not here.
     public private(set) var favorites: [Note.ID] = []
     public private(set) var selectedDocument: NoteDocument?
@@ -100,6 +109,7 @@ public final class NoteStore {
         self.fileSystem = fileSystem
         self.resolver = resolver
         self.trash = trash
+        sort = defaults.string(forKey: Self.sortDefaultsKey).flatMap(NoteSort.init) ?? .title
     }
 
     /// Finds the notes folder and lists it.
@@ -511,7 +521,9 @@ public final class NoteStore {
         listing = listed
         let byID = Dictionary(listed.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let first = favorites.compactMap { byID[$0] }
-        let arranged = first + listed.filter { !favorites.contains($0.id) }
+        let rest = listed.filter { !favorites.contains($0.id) }
+        // The listing is already in title order.
+        let arranged = first + (sort == .title ? rest : rest.sorted(by: sort.areInOrder))
         if notes != arranged { notes = arranged }
         for note in first {
             if let status = fileSystem.status(note.url) { favoriteFiles[note.id] = status }

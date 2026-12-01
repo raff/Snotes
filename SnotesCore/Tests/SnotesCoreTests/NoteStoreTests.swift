@@ -394,3 +394,68 @@ final class NoteStoreTests {
         #expect(store.selectedDocument?.isDiscarded == false)
     }
 }
+
+@MainActor
+struct NoteSortTests {
+    private func makeStore(_ folder: TemporaryDirectory, defaults: UserDefaults) throws -> NoteStore {
+        let store = NoteStore(locator: FolderLocator(homeDirectory: folder.url), defaults: defaults)
+        store.choose(folder: try folder.directory("notes"))
+        return store
+    }
+
+    private func setDates(_ folder: TemporaryDirectory, _ name: String, modified: Int, created: Int) throws {
+        try FileManager.default.setAttributes([
+            .modificationDate: Date(timeIntervalSince1970: Double(modified)),
+            .creationDate: Date(timeIntervalSince1970: Double(created)),
+        ], ofItemAtPath: folder.url.appending(path: "notes/\(name)").path)
+    }
+
+    @Test func notesCanBeOrderedByDate() throws {
+        let folder = try TemporaryDirectory()
+        try folder.directory("notes")
+        for name in ["a.txt", "b.txt", "c.txt"] { try folder.file("notes/\(name)") }
+        // A file cannot be modified before it was made.
+        try setDates(folder, "a.txt", modified: 300, created: 100)
+        try setDates(folder, "b.txt", modified: 400, created: 300)
+        try setDates(folder, "c.txt", modified: 250, created: 200)
+        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        let store = try makeStore(folder, defaults: defaults)
+        #expect(store.notes.map(\.id) == ["a.txt", "b.txt", "c.txt"])
+
+        store.sort = .modified
+        #expect(store.notes.map(\.id) == ["b.txt", "a.txt", "c.txt"])
+
+        store.sort = .created
+        #expect(store.notes.map(\.id) == ["b.txt", "c.txt", "a.txt"])
+    }
+
+    @Test func favoritesStayFirstAndTheChoiceIsRemembered() throws {
+        let folder = try TemporaryDirectory()
+        try folder.directory("notes")
+        for name in ["a.txt", "b.txt", "c.txt"] { try folder.file("notes/\(name)") }
+        try setDates(folder, "a.txt", modified: 100, created: 1)
+        try setDates(folder, "b.txt", modified: 300, created: 1)
+        try setDates(folder, "c.txt", modified: 200, created: 1)
+        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        let store = try makeStore(folder, defaults: defaults)
+        store.setFavorite("a.txt", true)
+        store.sort = .modified
+
+        #expect(store.notes.map(\.id) == ["a.txt", "b.txt", "c.txt"])
+
+        let again = try makeStore(folder, defaults: defaults)
+        #expect(again.sort == .modified)
+    }
+
+    @Test func notesWithTheSameDateAreInTitleOrder() throws {
+        let folder = try TemporaryDirectory()
+        try folder.directory("notes")
+        for name in ["Untitled 10.txt", "Untitled 9.txt"] { try folder.file("notes/\(name)") }
+        try setDates(folder, "Untitled 10.txt", modified: 5, created: 5)
+        try setDates(folder, "Untitled 9.txt", modified: 5, created: 5)
+        let store = try makeStore(folder, defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
+        store.sort = .modified
+
+        #expect(store.notes.map(\.id) == ["Untitled 9.txt", "Untitled 10.txt"])
+    }
+}

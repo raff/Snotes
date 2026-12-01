@@ -27,6 +27,9 @@ public struct Note: Identifiable, Hashable, Sendable {
     public let url: URL
     public let format: NoteFormat
     public let modified: Date
+    /// When the file was made; unknown (the distant past) if the file system
+    /// does not say.
+    public let created: Date
 
     public let title: String
 
@@ -34,10 +37,17 @@ public struct Note: Identifiable, Hashable, Sendable {
     public var id: String { url.lastPathComponent }
 
     /// - Parameter title: overrides the title derived from the filename.
-    public init(url: URL, format: NoteFormat, modified: Date, title: String? = nil) {
+    public init(
+        url: URL,
+        format: NoteFormat,
+        modified: Date,
+        created: Date = .distantPast,
+        title: String? = nil
+    ) {
         self.url = url
         self.format = format
         self.modified = modified
+        self.created = created
         self.title = title ?? Self.title(forFilename: url.lastPathComponent)
     }
 
@@ -45,5 +55,40 @@ public struct Note: Identifiable, Hashable, Sendable {
         let name = filename as NSString
         let known = ["txt", "rtf"].contains(name.pathExtension.lowercased())
         return known ? name.deletingPathExtension : filename
+    }
+}
+
+/// How the notes that are not favorites are ordered.
+public enum NoteSort: String, CaseIterable, Identifiable, Sendable {
+    /// By title, with Finder-style numbers: "Untitled 9" before "Untitled 10".
+    case title
+    /// The most recently changed first.
+    case modified
+    /// The most recently made first.
+    case created
+
+    public var id: Self { self }
+
+    public var name: String {
+        switch self {
+        case .title: "Title"
+        case .modified: "Date Modified"
+        case .created: "Date Created"
+        }
+    }
+
+    func areInOrder(_ a: Note, _ b: Note) -> Bool {
+        switch self {
+        case .title: break
+        case .modified where a.modified != b.modified: return a.modified > b.modified
+        case .created where a.created != b.created: return a.created > b.created
+        default: break
+        }
+        // Notes that tie are in title order.
+        switch a.title.localizedStandardCompare(b.title) {
+        case .orderedAscending: return true
+        case .orderedDescending: return false
+        case .orderedSame: return a.url.lastPathComponent < b.url.lastPathComponent
+        }
     }
 }

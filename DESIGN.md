@@ -55,9 +55,10 @@ collaborating with other people.
   before the editor, because the system's two backgrounds are hard to tell
   apart.
 - Favorites come first, marked with a star, in the order the user gives them,
-  with a line below them. The other notes are sorted by title, using
-  Finder-style numeric order (`Untitled 9` before `Untitled 10`). Search results
-  follow the same order and cannot be rearranged.
+  with a line below them. The other notes are sorted by title by
+  default, using Finder-style numeric order (`Untitled 9` before `Untitled 10`),
+  or by date modified or created, newest first (View > Sort Notes By; the choice
+  is remembered on each Mac). Search results follow the same order.
 - Editor defaults: monospaced font, soft wrap on, and **smart quotes, smart
   dashes, auto-correct and text replacement off** so snippets are not altered.
 - The app reopens on the last selected note, with cursor and scroll restored.

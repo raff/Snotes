@@ -79,7 +79,8 @@ lossy. Test with real Word documents before promising any of those.
 - [ ] Optional no-wrap mode (long lines scroll sideways). Lines already wrap at
       the window edge in both editors; this would only be for code or wide text.
 - [x] Current line highlight (a setting, off by default)
-- [ ] Sidebar sort options (title, modified, created)
+- [x] Sidebar sort options (title, modified, created): View > Sort Notes By.
+      Favorites stay first; dates put the newest first.
 
 ## v4 — Markdown
 

@@ -178,6 +178,10 @@ struct NoteCommands: Commands {
             Toggle("Show Format Bar", isOn: $showsFormatBar)
         }
         CommandGroup(before: .toolbar) {
+            Picker("Sort Notes By", selection: Binding(get: { store.sort }, set: { store.sort = $0 })) {
+                ForEach(NoteSort.allCases) { Text($0.name).tag($0) }
+            }
+            Divider()
             Button(showsStatusBar ? "Hide Status Bar" : "Show Status Bar") {
                 showsStatusBar.toggle()
             }
