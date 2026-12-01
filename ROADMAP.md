@@ -13,6 +13,12 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 - [ ] Verify between two Macs: eviction, downloads, conflicts and renames
 - [x] Find/replace in note, search all notes
 
+## Next — editor comforts
+
+- [ ] Theme setting: light, dark or follow the system
+- [ ] Status bar (line, column, character and word counts)
+- [ ] Font and tab width settings
+
 ## Search improvements
 
 - [ ] Step through matches across notes from the editor: after the last match in
@@ -34,13 +40,12 @@ copying from Word or a web page should keep fonts, styles, colors and simple
 lists with little code. Tables, images, footnotes and complex layout may be
 lossy. Test with real Word documents before promising any of those.
 
-## v3 — editor comforts
+## v3 — more editor comforts
 
 - [ ] Line numbers
-- [ ] Status bar (line, column, character and word counts)
-- [ ] Soft wrap toggle, current line highlight
-- [ ] Font and tab width settings
-- [ ] Theme setting: light, dark or follow the system
+- [ ] Soft wrap toggle — **undecided**: first settle whether it belongs in the
+      basic editor and exactly how it should work. Lines always wrap today.
+- [ ] Current line highlight
 - [ ] Sidebar sort options (title, modified, created), pinned notes
 
 ## v4 — Markdown
