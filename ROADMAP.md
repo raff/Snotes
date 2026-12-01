@@ -11,6 +11,7 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
       versions, follow renames
 - [x] Load evicted iCloud files without blocking the window
 - [ ] Verify between two Macs: eviction, downloads, conflicts and renames
+      (new files appearing on the second Mac are confirmed; the rest is not)
 - [x] Find/replace in note, search all notes
 
 ## Editor comforts
@@ -37,27 +38,24 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 
 ## v2 — rich text and rich paste
 
-Built on the `rich-text` branch, not yet checked by eye: items marked (new) have
-only had their core logic tested.
-
 - [x] Per-note format: plain (`.txt`) or rich (`.rtf`; `.rtfd` once it has images)
-      — `.rtf` files open as rich notes (new)
-- [x] "New Rich Note" command (⇧⌘N) (new); default format setting in Settings
-      (new), which flips the command to "New Plain Note"
+      — `.rtf` files open as rich notes
+- [x] "New Rich Note" command (⇧⌘N); default format setting in Settings,
+      which flips the command to "New Plain Note"
 - [~] Font, style, color and list controls: Bold, Italic, Underline, and the
-      font and color panels in a Format menu (new); lists still to do
-- [x] Separate font settings for rich notes (new): font and size for new notes
+      font and color panels in a Format menu; lists still to do
+- [x] Separate font settings for rich notes: font and size for new notes
       and text with no font of its own, with a checkbox to list only the fonts
       that come with macOS. A note's own fonts stay in the note.
-- [x] Fonts missing on this Mac (new): the note is read-only, with a notice and
+- [x] Fonts missing on this Mac: the note is read-only, with a notice and
       "Edit Anyway", because saving would replace them with similar ones, on
       every Mac. A way to keep the original names would need a rewrite of how
       the RTF is read and written; only worth it if this gets in the way.
 - [x] Rich paste in rich notes (the text view's own); "Paste and Match Style"
-      (⌥⇧⌘V) (new)
+      (⌥⇧⌘V)
 - [ ] Convert between plain and rich (warn that formatting will be lost)
-- [x] Global search over rich note text (new)
-- [x] Icon in the list to tell rich notes from plain ones (new)
+- [x] Global search over rich note text
+- [x] Icon in the list to tell rich notes from plain ones
 
 Feasibility: `NSTextView` already reads RTF and HTML from the clipboard, so
 copying from Word or a web page should keep fonts, styles, colors and simple
@@ -69,7 +67,7 @@ lossy. Test with real Word documents before promising any of those.
 - [ ] Line numbers
 - [ ] Soft wrap toggle — **undecided**: first settle whether it belongs in the
       basic editor and exactly how it should work. Lines always wrap today.
-- [ ] Current line highlight
+- [x] Current line highlight (a setting, off by default)
 - [ ] Sidebar sort options (title, modified, created)
 
 ## v4 — Markdown
