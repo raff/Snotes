@@ -246,6 +246,10 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         textView.usesFindBar = true
         textView.isIncrementalSearchingEnabled = true
         textView.isRichText = isRich
+        // Off by default in this kind of text view; without it the font manager
+        // does not know the selected font, so Bold, Italic and the font panel
+        // do nothing.
+        textView.usesFontPanel = isRich
         textView.importsGraphics = false
         textView.textContainerInset = NSSize(width: 4, height: 8)
         // Nothing may change what was typed or pasted: snippets must stay exact.
