@@ -82,11 +82,30 @@ final class NoteTextView: NSTextView {
         updateCursor(atWindowPoint: event.locationInWindow, command: event.modifierFlags.contains(.command))
     }
 
-    override func flagsChanged(with event: NSEvent) {
-        super.flagsChanged(with: event)
-        commandIsDown = event.modifierFlags.contains(.command)
-        window?.invalidateCursorRects(for: self)
-        let command = commandIsDown
+    /// Modifier keys go to the text view only once it has the keyboard, but
+    /// ⌘ should work on a link before anything has been clicked. So the view
+    /// listens to every key-modifier event while it is in a window.
+    private var modifierMonitor: Any?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let monitor = modifierMonitor {
+            NSEvent.removeMonitor(monitor)
+            modifierMonitor = nil
+        }
+        guard window != nil else { return }
+        modifierMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            self?.commandMayHaveChanged(event)
+            return event
+        }
+    }
+
+    private func commandMayHaveChanged(_ event: NSEvent) {
+        guard let window, window.isKeyWindow else { return }
+        let command = event.modifierFlags.contains(.command)
+        guard command != commandIsDown else { return }
+        commandIsDown = command
+        window.invalidateCursorRects(for: self)
         // Also once this event is done, as the system may set a pointer of its
         // own after it.
         for delay in [0.0, 0.05] {
