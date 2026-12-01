@@ -11,6 +11,7 @@ struct NoteDetailView: View {
     @AppStorage(PreferenceKey.fontFamily) private var fontFamily = EditorStyle.systemMonospaced
     @AppStorage(PreferenceKey.fontSize) private var fontSize = EditorStyle.defaultFontSize
     @AppStorage(PreferenceKey.tabWidth) private var tabWidth = EditorStyle.defaultTabWidth
+    @AppStorage(PreferenceKey.allFonts) private var allFonts = false
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
 
     var body: some View {
@@ -29,6 +30,7 @@ struct NoteDetailView: View {
                         style: EditorStyle(
                             fontFamily: fontFamily,
                             fontSize: fontSize,
+                            allFonts: allFonts,
                             tabWidth: tabWidth
                         )
                     )

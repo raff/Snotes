@@ -18,8 +18,8 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 - [x] Theme setting: light, dark or follow the system
 - [x] Status bar (line, column, character and word counts)
 - [x] Font (fixed-width only) and tab width settings
-- [ ] Font list choice for plain notes: fixed-width only (the default) or all
-      fonts, as a checkbox or radio buttons in Settings
+- [x] Font list choice for plain notes: fixed-width only (the default) or all
+      fonts, as a checkbox in Settings
 - [ ] Choose the colors of the different panes
 - [x] Favorite notes at the top of the list, in the user's order
 
@@ -35,6 +35,11 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 - [ ] Per-note format: plain (`.txt`) or rich (`.rtf`, or `.rtfd` once it has images)
 - [ ] "New Rich Note" command; default format setting
 - [ ] Font, style, color and list controls
+- [ ] Separate font settings for rich notes (own keys, e.g. `richFontFamily`,
+      `richFontSize`; all fonts, no fixed-width filter). Decide how the font
+      applies: probably only as the default for new or unstyled text, keeping
+      per-run fonts from the file. Give rich notes their own Settings section,
+      or split the Editor section into plain and rich.
 - [ ] Rich paste in rich notes; "Paste and Match Style"
 - [ ] Convert between plain and rich (warn that formatting will be lost)
 - [ ] Global search over rich note text

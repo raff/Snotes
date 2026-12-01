@@ -8,8 +8,9 @@ struct SettingsView: View {
     @AppStorage(PreferenceKey.fontFamily) private var fontFamily = EditorStyle.systemMonospaced
     @AppStorage(PreferenceKey.fontSize) private var fontSize = EditorStyle.defaultFontSize
     @AppStorage(PreferenceKey.tabWidth) private var tabWidth = EditorStyle.defaultTabWidth
+    @AppStorage(PreferenceKey.allFonts) private var allFonts = false
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
-    @State private var fixedWidthFamilies: [String] = []
+    @State private var families: [String] = []
 
     var body: some View {
         Form {
@@ -26,6 +27,7 @@ struct SettingsView: View {
                     Divider()
                     ForEach(listedFamilies, id: \.self) { Text($0).tag($0) }
                 }
+                Toggle("Show all fonts", isOn: $allFonts)
                 Stepper(value: $fontSize, in: EditorStyle.fontSizes, step: 1) {
                     LabeledContent("Font size", value: "\(Int(fontSize)) pt")
                 }
@@ -49,16 +51,23 @@ struct SettingsView: View {
         .frame(width: 520)
         .fixedSize(horizontal: false, vertical: true)
         .onChange(of: theme) { theme.apply() }
-        .task { fixedWidthFamilies = EditorStyle.fixedWidthFamilies() }
+        .task(id: allFonts) {
+            families = EditorStyle.families(allFonts: allFonts)
+            // A proportional font cannot stay chosen once only fixed-width ones are offered.
+            if !allFonts, fontFamily != EditorStyle.systemMonospaced,
+               !EditorStyle.isFixedWidth(family: fontFamily) {
+                fontFamily = EditorStyle.systemMonospaced
+            }
+        }
     }
 
     /// Includes the chosen font even when it is not installed, so that the
     /// picker can show it.
     private var listedFamilies: [String] {
-        if fontFamily == EditorStyle.systemMonospaced || fixedWidthFamilies.contains(fontFamily) {
-            return fixedWidthFamilies
+        if fontFamily == EditorStyle.systemMonospaced || families.contains(fontFamily) {
+            return families
         }
-        return fixedWidthFamilies + [fontFamily]
+        return families + [fontFamily]
     }
 
     private var folderPath: String {

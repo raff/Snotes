@@ -6,6 +6,7 @@ enum PreferenceKey {
     static let fontFamily = "editorFontFamily"
     static let fontSize = "editorFontSize"
     static let tabWidth = "editorTabWidth"
+    static let allFonts = "editorAllFonts"
     static let showsStatusBar = "showsStatusBar"
 }
 
@@ -40,7 +41,8 @@ enum AppTheme: String, CaseIterable, Identifiable {
 
 /// How plain text is shown. None of it changes what is saved.
 ///
-/// Only fixed-width fonts are offered, so that columns line up.
+/// By default only fixed-width fonts are offered, so that columns line up.
+/// These settings are for plain notes; rich notes will get their own.
 struct EditorStyle: Equatable {
     /// The font family meaning the system's monospaced font.
     static let systemMonospaced = ""
@@ -51,6 +53,8 @@ struct EditorStyle: Equatable {
 
     var fontFamily = systemMonospaced
     var fontSize = defaultFontSize
+    /// Whether any installed font may be used, not only fixed-width ones.
+    var allFonts = false
     /// In widths of a space.
     var tabWidth = defaultTabWidth
 
@@ -59,19 +63,23 @@ struct EditorStyle: Equatable {
         let monospaced = NSFont.monospacedSystemFont(ofSize: size, weight: .regular)
         guard fontFamily != Self.systemMonospaced else { return monospaced }
         // The chosen font may since have been removed from this Mac.
-        return Self.fixedWidthFont(family: fontFamily, size: size) ?? monospaced
+        return Self.font(family: fontFamily, size: size, allFonts: allFonts) ?? monospaced
     }
 
     /// The installed families the editor can use, besides the system's.
-    static func fixedWidthFamilies() -> [String] {
+    static func families(allFonts: Bool) -> [String] {
         NSFontManager.shared.availableFontFamilies.filter {
-            !$0.hasPrefix(".") && fixedWidthFont(family: $0, size: defaultFontSize) != nil
+            !$0.hasPrefix(".") && font(family: $0, size: defaultFontSize, allFonts: allFonts) != nil
         }
     }
 
-    private static func fixedWidthFont(family: String, size: Double) -> NSFont? {
+    static func isFixedWidth(family: String) -> Bool {
+        font(family: family, size: defaultFontSize, allFonts: false) != nil
+    }
+
+    private static func font(family: String, size: Double, allFonts: Bool) -> NSFont? {
         let font = NSFontManager.shared.font(withFamily: family, traits: [], weight: 5, size: size)
-        return font?.isFixedPitch == true ? font : nil
+        return allFonts || font?.isFixedPitch == true ? font : nil
     }
 
     /// The attributes of all text in an editor.
