@@ -13,7 +13,7 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
 
     let document: NoteDocument
     let scrollView: NSScrollView
-    let textView: NSTextView
+    let textView: NoteTextView
     private let undo = UndoManager()
     private var loadedRevision: Int?
     private var style: EditorStyle
@@ -28,10 +28,11 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         self.document = document
         self.style = style
         self.status = status
-        scrollView = NSTextView.scrollableTextView()
-        textView = scrollView.documentView as! NSTextView
+        scrollView = NoteTextView.scrollableTextView()
+        textView = scrollView.documentView as! NoteTextView
         super.init()
         configure()
+        textView.highlightsCurrentLine = style.highlightsCurrentLine
         reloadIfNeeded()
     }
 
@@ -53,6 +54,7 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
     func use(_ style: EditorStyle) {
         guard self.style != style else { return }
         self.style = style
+        textView.highlightsCurrentLine = style.highlightsCurrentLine
         applyStyle()
     }
 
@@ -126,6 +128,7 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
     }
 
     func textViewDidChangeSelection(_ notification: Notification) {
+        if style.highlightsCurrentLine { textView.needsDisplay = true }
         updatePosition()
     }
 

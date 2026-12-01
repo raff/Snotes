@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(PreferenceKey.fontSize) private var fontSize = EditorStyle.defaultFontSize
     @AppStorage(PreferenceKey.tabWidth) private var tabWidth = EditorStyle.defaultTabWidth
     @AppStorage(PreferenceKey.allFonts) private var allFonts = false
+    @AppStorage(PreferenceKey.highlightsCurrentLine) private var highlightsCurrentLine = false
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
     @State private var families: [String] = []
 
@@ -34,6 +35,7 @@ struct SettingsView: View {
                 Stepper(value: $tabWidth, in: EditorStyle.tabWidths) {
                     LabeledContent("Tab width", value: "\(tabWidth) spaces")
                 }
+                Toggle("Highlight current line", isOn: $highlightsCurrentLine)
             }
             Section("Notes") {
                 LabeledContent("Notes folder") {

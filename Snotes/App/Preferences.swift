@@ -7,6 +7,7 @@ enum PreferenceKey {
     static let fontSize = "editorFontSize"
     static let tabWidth = "editorTabWidth"
     static let allFonts = "editorAllFonts"
+    static let highlightsCurrentLine = "editorHighlightsCurrentLine"
     static let showsStatusBar = "showsStatusBar"
 }
 
@@ -55,6 +56,7 @@ struct EditorStyle: Equatable {
     var fontSize = defaultFontSize
     /// Whether any installed font may be used, not only fixed-width ones.
     var allFonts = false
+    var highlightsCurrentLine = false
     /// In widths of a space.
     var tabWidth = defaultTabWidth
 

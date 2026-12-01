@@ -12,6 +12,7 @@ struct NoteDetailView: View {
     @AppStorage(PreferenceKey.fontSize) private var fontSize = EditorStyle.defaultFontSize
     @AppStorage(PreferenceKey.tabWidth) private var tabWidth = EditorStyle.defaultTabWidth
     @AppStorage(PreferenceKey.allFonts) private var allFonts = false
+    @AppStorage(PreferenceKey.highlightsCurrentLine) private var highlightsCurrentLine = false
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
 
     var body: some View {
@@ -31,6 +32,7 @@ struct NoteDetailView: View {
                             fontFamily: fontFamily,
                             fontSize: fontSize,
                             allFonts: allFonts,
+                            highlightsCurrentLine: highlightsCurrentLine,
                             tabWidth: tabWidth
                         )
                     )
