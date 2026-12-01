@@ -7,4 +7,6 @@ import SnotesCore
 final class EditorStatus {
     var position: TextPosition?
     var counts: TextCounts?
+    /// Styles at the cursor, for rich notes.
+    var format = FormatState()
 }

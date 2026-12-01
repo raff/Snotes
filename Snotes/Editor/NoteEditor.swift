@@ -33,6 +33,12 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         super.init()
         configure()
         textView.highlightsCurrentLine = style.highlightsCurrentLine
+        // Bold with nothing selected changes only what is typed next.
+        NotificationCenter.default.addObserver(
+            forName: NSTextView.didChangeTypingAttributesNotification,
+            object: textView,
+            queue: .main
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.updatePosition() } }
         reloadIfNeeded()
     }
 
@@ -239,6 +245,10 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         DispatchQueue.main.async { [self] in
             isPositionUpdatePending = false
             guard let storage = textView.textStorage else { return }
+            if isRich {
+                let format = textView.formatState
+                if format != status.format { status.format = format }
+            }
             status.position = TextPosition(
                 at: textView.selectedRange().location,
                 in: storage.mutableString

@@ -406,4 +406,48 @@ extension NSTextView {
     static func url(from value: Any) -> URL? {
         (value as? URL) ?? (value as? String).flatMap(URL.init(string:))
     }
+
+    // MARK: What applies at the selection
+
+    /// The styles at the start of the selection, or those the next typed text
+    /// will have, for the format bar to show.
+    var formatState: FormatState {
+        let selected = selectedRange()
+        let attributes: [NSAttributedString.Key: Any]
+        if selected.length > 0, let storage = textStorage, selected.location < storage.length {
+            attributes = storage.attributes(at: selected.location, effectiveRange: nil)
+        } else {
+            attributes = typingAttributes
+        }
+        var state = FormatState()
+        if let font = attributes[.font] as? NSFont {
+            let traits = NSFontManager.shared.traits(of: font)
+            state.bold = traits.contains(.boldFontMask)
+            state.italic = traits.contains(.italicFontMask)
+        }
+        state.underline = (attributes[.underlineStyle] as? Int ?? 0) != 0
+        let style = listStyleAtCursor ?? paragraphStyle(at: selectedParagraphs.location)
+        state.alignment = style?.alignment ?? .natural
+        switch style?.textLists.last?.markerFormat {
+        case .some(.decimal): state.list = .numbers
+        case .some: state.list = .bullets
+        case .none:
+            if usesTypedMarkers, let marker = typedMarker(in: selectedParagraphs) {
+                state.list = marker.number == nil ? .bullets : .numbers
+            }
+        }
+        state.hasLink = linkAtSelection != nil
+        return state
+    }
+}
+
+struct FormatState: Equatable {
+    enum ListKind { case bullets, numbers }
+
+    var bold = false
+    var italic = false
+    var underline = false
+    var alignment = NSTextAlignment.natural
+    var list: ListKind?
+    var hasLink = false
 }

@@ -53,7 +53,7 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
       text is typed; in a note with a table (which the system lays out with its
       older text engine, one that draws no list markers) lists are made of typed
       markers, with no nesting and with renumbering only when pressing Return.
-- [ ] Format bar: show which styles apply to the selection
+- [x] Format bar: show which styles apply to the selection
 - [x] Separate font settings for rich notes: font and size for new notes
       and text with no font of its own, with a checkbox to list only the fonts
       that come with macOS. A note's own fonts stay in the note.
@@ -75,8 +75,8 @@ lossy. Test with real Word documents before promising any of those.
 ## v3 — more editor comforts
 
 - [ ] Line numbers
-- [ ] Soft wrap toggle — **undecided**: first settle whether it belongs in the
-      basic editor and exactly how it should work. Lines always wrap today.
+- [ ] Optional no-wrap mode (long lines scroll sideways). Lines already wrap at
+      the window edge in both editors; this would only be for code or wide text.
 - [x] Current line highlight (a setting, off by default)
 - [ ] Sidebar sort options (title, modified, created)
 

@@ -28,7 +28,10 @@ struct NoteDetailView: View {
                 switch document.content {
                 case .text:
                     if document.isRich && showsFormatBar {
-                        FormatBar { editors.textView(for: document) }
+                        FormatBar(
+                            textView: { editors.textView(for: document) },
+                            state: editors.status(for: document).format
+                        )
                     }
                     EditorView(
                         editors: editors,
