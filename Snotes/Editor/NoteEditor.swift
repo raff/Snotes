@@ -41,13 +41,63 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         let selected = textView.selectedRange()
         let isReload = loadedRevision != nil
         loadedRevision = document.revision
-        textView.string = document.text
+        if isRich {
+            showRichText()
+        } else {
+            textView.string = document.text
+        }
         applyStyle()
         updateCounts()
         // Earlier undo steps refer to text that is gone.
         undo.removeAllActions()
         select(isReload ? selected : NSRange(location: 0, length: 0))
         updatePosition()
+    }
+
+    /// Rich notes have their own formatting, and for now their own fixed
+    /// defaults: the editor's font settings are for plain notes.
+    private static let richDefaults: [NSAttributedString.Key: Any] = [
+        .font: NSFont.systemFont(ofSize: 14),
+        .foregroundColor: NSColor.textColor,
+    ]
+
+    private var isRich: Bool { document.isRich }
+
+    private func showRichText() {
+        let loaded = document.richData.flatMap { data -> NSAttributedString? in
+            guard !data.isEmpty else { return nil }
+            return try? NSAttributedString(
+                data: data,
+                options: [.documentType: NSAttributedString.DocumentType.rtf],
+                documentAttributes: nil
+            )
+        }
+        let text = NSMutableAttributedString(
+            attributedString: loaded ?? NSAttributedString(string: "", attributes: Self.richDefaults)
+        )
+        // Text with no color of its own follows the theme, as in the plain editor.
+        let whole = NSRange(location: 0, length: text.length)
+        text.enumerateAttribute(.foregroundColor, in: whole) { value, range, _ in
+            if value == nil { text.addAttribute(.foregroundColor, value: NSColor.textColor, range: range) }
+        }
+        textView.textStorage?.setAttributedString(text)
+        textView.typingAttributes = Self.richDefaults
+    }
+
+    /// The RTF to save. The theme's own text color is left out, since it would
+    /// be written as black or white, whichever the theme is now.
+    private static func richData(of textView: NSTextView) -> Data {
+        guard let storage = textView.textStorage else { return Data() }
+        let copy = NSMutableAttributedString(attributedString: storage)
+        let whole = NSRange(location: 0, length: copy.length)
+        copy.enumerateAttribute(.foregroundColor, in: whole) { value, range, _ in
+            if let color = value as? NSColor, color == NSColor.textColor {
+                copy.removeAttribute(.foregroundColor, range: range)
+            }
+        }
+        return (try? copy.data(from: whole, documentAttributes: [
+            .documentType: NSAttributedString.DocumentType.rtf,
+        ])) ?? Data()
     }
 
     func use(_ style: EditorStyle) {
@@ -120,7 +170,12 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
     }
 
     func textDidChange(_ notification: Notification) {
-        document.textDidChange { [textView] in textView.string }
+        document.textDidChange(
+            { [textView] in textView.string },
+            // Holds the text view, not the editor, so that a save never finds
+            // nothing to write.
+            rich: isRich ? { [textView] in Self.richData(of: textView) } : nil
+        )
         updateCounts()
         updatePosition()
     }
@@ -145,6 +200,7 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
     /// Attributes are set directly, which neither counts as an edit nor can be
     /// undone.
     private func applyStyle() {
+        guard !isRich else { return }
         let attributes = style.textAttributes
         textView.defaultParagraphStyle = attributes[.paragraphStyle] as? NSParagraphStyle
         textView.typingAttributes = attributes
@@ -189,7 +245,7 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         textView.allowsUndo = true
         textView.usesFindBar = true
         textView.isIncrementalSearchingEnabled = true
-        textView.isRichText = false
+        textView.isRichText = isRich
         textView.importsGraphics = false
         textView.textContainerInset = NSSize(width: 4, height: 8)
         // Nothing may change what was typed or pasted: snippets must stay exact.

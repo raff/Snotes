@@ -37,17 +37,25 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 
 ## v2 — rich text and rich paste
 
-- [ ] Per-note format: plain (`.txt`) or rich (`.rtf`, or `.rtfd` once it has images)
-- [ ] "New Rich Note" command; default format setting
-- [ ] Font, style, color and list controls
+Built on the `rich-text` branch, not yet checked by eye: items marked (new) have
+only had their core logic tested.
+
+- [x] Per-note format: plain (`.txt`) or rich (`.rtf`; `.rtfd` once it has images)
+      — `.rtf` files open as rich notes (new)
+- [x] "New Rich Note" command (⇧⌘N) (new); [ ] default format setting
+- [~] Font, style, color and list controls: Bold, Italic, Underline, and the
+      font and color panels in a Format menu (new); lists still to do
 - [ ] Separate font settings for rich notes (own keys, e.g. `richFontFamily`,
       `richFontSize`; all fonts, no fixed-width filter). Decide how the font
       applies: probably only as the default for new or unstyled text, keeping
       per-run fonts from the file. Give rich notes their own Settings section,
-      or split the Editor section into plain and rich.
-- [ ] Rich paste in rich notes; "Paste and Match Style"
+      or split the Editor section into plain and rich. Today a rich note uses
+      the system font at 14 pt.
+- [x] Rich paste in rich notes (the text view's own); "Paste and Match Style"
+      (⌥⇧⌘V) (new)
 - [ ] Convert between plain and rich (warn that formatting will be lost)
-- [ ] Global search over rich note text
+- [x] Global search over rich note text (new)
+- [ ] Icon in the list to tell rich notes from plain ones
 
 Feasibility: `NSTextView` already reads RTF and HTML from the clipboard, so
 copying from Word or a web page should keep fonts, styles, colors and simple
