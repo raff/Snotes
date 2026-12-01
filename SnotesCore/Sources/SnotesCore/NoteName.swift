@@ -18,8 +18,9 @@ enum NoteName {
 
     /// The filename for `title`, or nil if nothing usable remains of it.
     ///
-    /// `.txt` is added to a title without an extension, unless the file being
-    /// renamed had none either (so "Makefile" can stay extensionless).
+    /// `.txt` (or `.rtf`, for a rich note) is added to a title without an
+    /// extension, unless the file being renamed had none either (so "Makefile"
+    /// can stay extensionless).
     static func filename(forTitle title: String, replacing old: String) -> String? {
         var name = String(title.unicodeScalars.map { scalar -> Character in
             if scalar == "/" || scalar == ":" { return "-" }
@@ -40,8 +41,9 @@ enum NoteName {
         if let found = fileExtension(of: name), found.utf8.count < 20 {
             suffix = ".\(found)"
             name.removeLast(suffix.count)
-        } else if fileExtension(of: old) != nil {
-            suffix = ".txt"
+        } else if let oldExtension = fileExtension(of: old) {
+            // A rich note stays rich.
+            suffix = oldExtension.lowercased() == "rtf" ? ".rtf" : ".txt"
         }
         while name.utf8.count + suffix.utf8.count > byteLimit {
             name.removeLast()

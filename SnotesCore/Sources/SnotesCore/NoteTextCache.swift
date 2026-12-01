@@ -26,7 +26,10 @@ actor NoteTextCache {
         guard status.size <= NoteDocument.sizeLimit else { return .unavailable }
         // A failed read is not remembered: it may work next time.
         guard let data = try? NoteFile.read(url) else { return .unavailable }
-        let text = TextFileFormat.decode(data).map { SearchableText.text($0.text) } ?? .unavailable
+        let decoded: String? = NoteFormat(fileExtension: url.pathExtension) == .richText
+            ? RichText.plainText(from: data)
+            : TextFileFormat.decode(data)?.text
+        let text = decoded.map { SearchableText.text($0) } ?? .unavailable
         entries[url] = (status, text)
         return text
     }

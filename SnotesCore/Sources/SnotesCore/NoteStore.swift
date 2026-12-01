@@ -196,13 +196,13 @@ public final class NoteStore {
 
     /// Creates the next "Untitled" note and selects it.
     @discardableResult
-    public func newNote() -> NoteDocument? {
+    public func newNote(format: NoteFormat = .plainText) -> NoteDocument? {
         guard case .ready(let folder) = state else { return nil }
         do {
             var number = Self.nextUntitledNumber(after: try NoteFolder.notes(in: folder))
             var url: URL
             while true {
-                url = folder.appending(path: "Untitled \(number).txt")
+                url = folder.appending(path: "Untitled \(number).\(format.fileExtension)")
                 do {
                     try NoteFile.create(url, containing: Data())
                     break

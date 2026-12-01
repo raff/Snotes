@@ -46,6 +46,8 @@ public final class NoteDocument {
 
     /// Supplies the edited text. Non-nil means there are unsaved changes.
     @ObservationIgnored private var pendingText: (() -> String)?
+    /// For a rich note, supplies the file's contents. Set with `pendingText`.
+    @ObservationIgnored private var pendingRich: (() -> Data)?
     @ObservationIgnored private var cleanText = ""
     @ObservationIgnored private var diskData: Data?
     /// The file as it was when last read or written.
@@ -82,10 +84,19 @@ public final class NoteDocument {
 
     public var text: String { pendingText?() ?? cleanText }
 
-    /// Call after every edit. `text` is read only when it is time to save.
-    public func textDidChange(_ text: @escaping () -> String) {
+    /// True for a note kept as RTF.
+    public var isRich: Bool { NoteFormat(fileExtension: url.pathExtension) == .richText }
+
+    /// The RTF file as last read or written, for the editor to show. Nil until
+    /// there is a file; empty for a new note.
+    public var richData: Data? { diskData }
+
+    /// Call after every edit. `text` and `rich` are read only when it is time
+    /// to save; a rich note must supply `rich`, the RTF to write.
+    public func textDidChange(_ text: @escaping () -> String, rich: (() -> Data)? = nil) {
         guard content == .text, !isDiscarded else { return }
         pendingText = text
+        pendingRich = rich
         saveLater(at: schedule.deadline(afterEditAt: .now))
     }
 
@@ -98,7 +109,7 @@ public final class NoteDocument {
         timer?.cancel()
         followRename()
         let text = pendingText()
-        let data = format.encode(text)
+        let data = pendingRich?() ?? format.encode(text)
         do {
             if let current = fileSystem.status(url), !current.isDownloaded {
                 try saveWhileEvicted(text, data, over: current)
@@ -118,14 +129,14 @@ public final class NoteDocument {
             }
             if let otherVersion {
                 try keepAsConflictCopy(data)
-                self.pendingText = nil
+                clearPending()
                 status = fileSystem.status(url)
                 apply(otherVersion)
             } else {
                 diskData = data
                 status = fileSystem.status(url)
                 cleanText = text
-                self.pendingText = nil
+                clearPending()
             }
             saveSucceeded()
             if wasMissing || otherVersion != nil { didCreateFile() }
@@ -146,12 +157,12 @@ public final class NoteDocument {
             diskData = data
             status = fileSystem.status(url)
             cleanText = text
-            pendingText = nil
+            clearPending()
             saveSucceeded()
         } else {
             // A newer version is waiting in iCloud, so leave it alone.
             try keepAsConflictCopy(data)
-            pendingText = nil
+            clearPending()
             saveSucceeded()
             reloadIfClean()
             didCreateFile()
@@ -270,6 +281,11 @@ public final class NoteDocument {
         download = nil
     }
 
+    private func clearPending() {
+        pendingText = nil
+        pendingRich = nil
+    }
+
     private func saveSucceeded() {
         saveError = nil
         schedule.reset()
@@ -282,7 +298,15 @@ public final class NoteDocument {
 
     private func apply(_ data: Data) {
         diskData = data
-        if let decoded = TextFileFormat.decode(data) {
+        if isRich {
+            if let text = RichText.plainText(from: data) {
+                cleanText = text
+                content = .text
+            } else {
+                cleanText = ""
+                content = .unavailable("It is not a readable RTF file.")
+            }
+        } else if let decoded = TextFileFormat.decode(data) {
             format = decoded.format
             cleanText = decoded.text
             content = .text
