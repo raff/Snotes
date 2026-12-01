@@ -11,6 +11,21 @@ enum NoteFile {
         return try unwrap(result, coordinationError)
     }
 
+    /// Replaces the contents of a file all at once, so that it is never seen
+    /// half written. That makes a new file, so the date it was created is put
+    /// back; otherwise every save would reset it.
+    static func writeKeepingCreationDate(_ data: Data, to url: URL) throws {
+        let created = try? URL(fileURLWithPath: url.path(percentEncoded: false))
+            .resourceValues(forKeys: [.creationDateKey]).creationDate
+        try data.write(to: url, options: .atomic)
+        if let created {
+            try? FileManager.default.setAttributes(
+                [.creationDate: created],
+                ofItemAtPath: url.path(percentEncoded: false)
+            )
+        }
+    }
+
     /// Writes a new file, failing if one already exists.
     static func create(_ url: URL, containing data: Data) throws {
         try update(url) { try data.write(to: $0, options: .withoutOverwriting) }
@@ -26,7 +41,7 @@ enum NoteFile {
             options: .forReplacing,
             error: &coordinationError
         ) { url in
-            result = Result { try data.write(to: url, options: .atomic) }
+            result = Result { try writeKeepingCreationDate(data, to: url) }
         }
         try unwrap(result, coordinationError)
     }

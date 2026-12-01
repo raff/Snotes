@@ -186,3 +186,24 @@ struct SaveScheduleTests {
         #expect(schedule.deadline(afterEditAt: later) == later + .seconds(1))
     }
 }
+
+@MainActor
+struct CreationDateTests {
+    @Test func savingKeepsTheDateTheNoteWasCreated() throws {
+        let folder = try TemporaryDirectory()
+        let url = try folder.file("a.txt", "old")
+        let long_ago = Date(timeIntervalSince1970: 1_000_000)
+        try FileManager.default.setAttributes(
+            [.creationDate: long_ago, .modificationDate: long_ago],
+            ofItemAtPath: url.path
+        )
+        let document = NoteDocument(url: url)
+
+        document.textDidChange { "new" }
+        #expect(document.save())
+
+        let values = try URL(fileURLWithPath: url.path).resourceValues(forKeys: [.creationDateKey])
+        #expect(values.creationDate == long_ago)
+        #expect(try String(contentsOf: url, encoding: .utf8) == "new")
+    }
+}

@@ -131,7 +131,7 @@ public final class NoteDocument {
                     return current
                 }
                 if current != data {
-                    try data.write(to: target, options: .atomic)
+                    try NoteFile.writeKeepingCreationDate(data, to: target)
                 }
                 return nil
             }
