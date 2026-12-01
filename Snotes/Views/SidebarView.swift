@@ -128,7 +128,8 @@ struct SidebarView: View {
                 Image(systemName: "star.fill")
                     .accessibilityLabel("Favorite")
             } else {
-                Image(systemName: "doc.text")
+                Image(systemName: NoteFormat(fileExtension: (row.id as NSString).pathExtension) == .richText
+                    ? "doc.richtext" : "doc.text")
             }
         }
     }

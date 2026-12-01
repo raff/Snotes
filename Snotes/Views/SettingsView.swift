@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage(PreferenceKey.tabWidth) private var tabWidth = EditorStyle.defaultTabWidth
     @AppStorage(PreferenceKey.allFonts) private var allFonts = false
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
+    @AppStorage(PreferenceKey.newNotesAreRich) private var newNotesAreRich = false
     @State private var families: [String] = []
 
     var body: some View {
@@ -36,6 +37,11 @@ struct SettingsView: View {
                 }
             }
             Section("Notes") {
+                Picker("New notes are", selection: $newNotesAreRich) {
+                    Text("Plain text").tag(false)
+                    Text("Rich text").tag(true)
+                }
+                .pickerStyle(.segmented)
                 LabeledContent("Notes folder") {
                     Text(folderPath)
                         .textSelection(.enabled)

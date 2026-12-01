@@ -35,6 +35,7 @@ struct NoteCommands: Commands {
     let editors: EditorPool
     @FocusedValue(\.noteActions) private var actions
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
+    @AppStorage(PreferenceKey.newNotesAreRich) private var newNotesAreRich = false
 
     /// Goes to the next match of the search in the open note, or else in the
     /// next note of the results, wrapping around.
@@ -92,9 +93,10 @@ struct NoteCommands: Commands {
                 store.newNote(focusing: editors)
             }
             .keyboardShortcut("n")
-            Button("New Rich Note") {
+            // The other format from the one New Note makes.
+            Button(newNotesAreRich ? "New Plain Note" : "New Rich Note") {
                 search.query = ""
-                store.newNote(format: .richText, focusing: editors)
+                store.newNote(format: newNotesAreRich ? .plainText : .richText, focusing: editors)
             }
             .keyboardShortcut("n", modifiers: [.command, .shift])
             Divider()

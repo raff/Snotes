@@ -1,4 +1,5 @@
 import AppKit
+import SnotesCore
 
 /// Keys of the settings kept in the user defaults.
 enum PreferenceKey {
@@ -8,6 +9,14 @@ enum PreferenceKey {
     static let tabWidth = "editorTabWidth"
     static let allFonts = "editorAllFonts"
     static let showsStatusBar = "showsStatusBar"
+    static let newNotesAreRich = "newNotesAreRich"
+}
+
+extension NoteFormat {
+    /// The format of a note made with New Note.
+    static var preferred: NoteFormat {
+        UserDefaults.standard.bool(forKey: PreferenceKey.newNotesAreRich) ? .richText : .plainText
+    }
 }
 
 enum AppTheme: String, CaseIterable, Identifiable {

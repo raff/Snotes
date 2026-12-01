@@ -32,8 +32,9 @@ struct SnotesApp: App {
 
 extension NoteStore {
     /// Creates a note and puts the cursor in it.
-    func newNote(format: NoteFormat = .plainText, focusing editors: EditorPool) {
-        if let document = newNote(format: format) {
+    /// - Parameter format: nil for the format chosen in Settings.
+    func newNote(format: NoteFormat? = nil, focusing editors: EditorPool) {
+        if let document = newNote(format: format ?? .preferred) {
             editors.focusWhenShown(document)
         }
     }

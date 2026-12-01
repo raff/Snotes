@@ -42,7 +42,8 @@ only had their core logic tested.
 
 - [x] Per-note format: plain (`.txt`) or rich (`.rtf`; `.rtfd` once it has images)
       — `.rtf` files open as rich notes (new)
-- [x] "New Rich Note" command (⇧⌘N) (new); [ ] default format setting
+- [x] "New Rich Note" command (⇧⌘N) (new); default format setting in Settings
+      (new), which flips the command to "New Plain Note"
 - [~] Font, style, color and list controls: Bold, Italic, Underline, and the
       font and color panels in a Format menu (new); lists still to do
 - [ ] Separate font settings for rich notes (own keys, e.g. `richFontFamily`,
@@ -55,7 +56,7 @@ only had their core logic tested.
       (⌥⇧⌘V) (new)
 - [ ] Convert between plain and rich (warn that formatting will be lost)
 - [x] Global search over rich note text (new)
-- [ ] Icon in the list to tell rich notes from plain ones
+- [x] Icon in the list to tell rich notes from plain ones (new)
 
 Feasibility: `NSTextView` already reads RTF and HTML from the clipboard, so
 copying from Word or a web page should keep fonts, styles, colors and simple
