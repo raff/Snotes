@@ -54,12 +54,10 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         updatePosition()
     }
 
-    /// Rich notes have their own formatting, and for now their own fixed
-    /// defaults: the editor's font settings are for plain notes.
-    private static let richDefaults: [NSAttributedString.Key: Any] = [
-        .font: NSFont.systemFont(ofSize: 14),
-        .foregroundColor: NSColor.textColor,
-    ]
+    /// What text without formatting of its own looks like in a rich note.
+    private var richDefaults: [NSAttributedString.Key: Any] {
+        [.font: style.richFont, .foregroundColor: NSColor.textColor]
+    }
 
     private var isRich: Bool { document.isRich }
 
@@ -73,7 +71,7 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
             )
         }
         let text = NSMutableAttributedString(
-            attributedString: loaded ?? NSAttributedString(string: "", attributes: Self.richDefaults)
+            attributedString: loaded ?? NSAttributedString(string: "", attributes: richDefaults)
         )
         // Text with no color of its own follows the theme, as in the plain editor.
         let whole = NSRange(location: 0, length: text.length)
@@ -81,7 +79,7 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
             if value == nil { text.addAttribute(.foregroundColor, value: NSColor.textColor, range: range) }
         }
         textView.textStorage?.setAttributedString(text)
-        textView.typingAttributes = Self.richDefaults
+        textView.typingAttributes = richDefaults
     }
 
     /// The RTF to save. The theme's own text color is left out, since it would
@@ -200,7 +198,12 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
     /// Attributes are set directly, which neither counts as an edit nor can be
     /// undone.
     private func applyStyle() {
-        guard !isRich else { return }
+        guard !isRich else {
+            // A note's own fonts are part of it; the settings only reach text
+            // that has none.
+            if textView.textStorage?.length == 0 { textView.typingAttributes = richDefaults }
+            return
+        }
         let attributes = style.textAttributes
         textView.defaultParagraphStyle = attributes[.paragraphStyle] as? NSParagraphStyle
         textView.typingAttributes = attributes

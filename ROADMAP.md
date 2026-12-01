@@ -46,12 +46,13 @@ only had their core logic tested.
       (new), which flips the command to "New Plain Note"
 - [~] Font, style, color and list controls: Bold, Italic, Underline, and the
       font and color panels in a Format menu (new); lists still to do
-- [ ] Separate font settings for rich notes (own keys, e.g. `richFontFamily`,
-      `richFontSize`; all fonts, no fixed-width filter). Decide how the font
-      applies: probably only as the default for new or unstyled text, keeping
-      per-run fonts from the file. Give rich notes their own Settings section,
-      or split the Editor section into plain and rich. Today a rich note uses
-      the system font at 14 pt.
+- [x] Separate font settings for rich notes (new): font and size for new notes
+      and text with no font of its own, with a checkbox to list only the fonts
+      that come with macOS. A note's own fonts stay in the note.
+- [x] Fonts missing on this Mac (new): the note is read-only, with a notice and
+      "Edit Anyway", because saving would replace them with similar ones, on
+      every Mac. A way to keep the original names would need a rewrite of how
+      the RTF is read and written; only worth it if this gets in the way.
 - [x] Rich paste in rich notes (the text view's own); "Paste and Match Style"
       (⌥⇧⌘V) (new)
 - [ ] Convert between plain and rich (warn that formatting will be lost)

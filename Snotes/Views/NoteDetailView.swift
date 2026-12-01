@@ -12,6 +12,8 @@ struct NoteDetailView: View {
     @AppStorage(PreferenceKey.fontSize) private var fontSize = EditorStyle.defaultFontSize
     @AppStorage(PreferenceKey.tabWidth) private var tabWidth = EditorStyle.defaultTabWidth
     @AppStorage(PreferenceKey.allFonts) private var allFonts = false
+    @AppStorage(PreferenceKey.richFontFamily) private var richFontFamily = EditorStyle.systemMonospaced
+    @AppStorage(PreferenceKey.richFontSize) private var richFontSize = EditorStyle.defaultRichFontSize
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
 
     var body: some View {
@@ -27,10 +29,13 @@ struct NoteDetailView: View {
                         editors: editors,
                         document: document,
                         revision: document.revision,
+                        isLocked: document.isLockedForMissingFonts,
                         style: EditorStyle(
                             fontFamily: fontFamily,
                             fontSize: fontSize,
                             allFonts: allFonts,
+                            richFontFamily: richFontFamily,
+                            richFontSize: richFontSize,
                             tabWidth: tabWidth
                         )
                     )
@@ -103,6 +108,16 @@ private struct NoticeBars: View {
         if let error = document.saveError {
             bar("Not saved. Retrying. \(error)", color: .red) {
                 Button("Save Now") { document.save() }
+            }
+        }
+        if document.isLockedForMissingFonts {
+            bar(
+                "This note uses fonts that are not installed on this Mac: "
+                    + document.missingFonts.joined(separator: ", ")
+                    + ". Editing replaces them with similar ones, on all your Macs.",
+                color: .orange
+            ) {
+                Button("Edit Anyway") { document.acceptsFontLoss = true }
             }
         }
         if let conflict = document.conflict {

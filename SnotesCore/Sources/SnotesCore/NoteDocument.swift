@@ -38,6 +38,14 @@ public final class NoteDocument {
     /// Increases when the text is replaced from disk, so editors can reload.
     public private(set) var revision = 0
     public private(set) var saveError: String?
+    /// For a rich note, fonts it names that are not installed here. Saving an
+    /// edit would replace them with similar ones, whatever Mac the note is next
+    /// opened on.
+    public private(set) var missingFonts: [String] = []
+    /// The user chose to edit despite the missing fonts.
+    public var acceptsFontLoss = false
+    /// True while the editor should refuse changes that would lose fonts.
+    public var isLockedForMissingFonts: Bool { !missingFonts.isEmpty && !acceptsFontLoss }
     /// Set when a conflict copy was made, until the user dismisses the notice.
     public var conflict: ConflictNotice?
 
@@ -298,6 +306,8 @@ public final class NoteDocument {
 
     private func apply(_ data: Data) {
         diskData = data
+        missingFonts = isRich ? RichText.missingFonts(in: data) : []
+        if missingFonts.isEmpty { acceptsFontLoss = false }
         if isRich {
             if let text = RichText.plainText(from: data) {
                 cleanText = text

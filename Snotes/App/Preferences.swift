@@ -10,6 +10,9 @@ enum PreferenceKey {
     static let allFonts = "editorAllFonts"
     static let showsStatusBar = "showsStatusBar"
     static let newNotesAreRich = "newNotesAreRich"
+    static let richFontFamily = "richFontFamily"
+    static let richFontSize = "richFontSize"
+    static let richSystemFontsOnly = "richSystemFontsOnly"
 }
 
 extension NoteFormat {
@@ -58,12 +61,17 @@ struct EditorStyle: Equatable {
     static let fontSizes = 9.0...36.0
     static let tabWidths = 1...16
     static let defaultFontSize = 13.0
+    static let defaultRichFontSize = 14.0
     static let defaultTabWidth = 8
 
     var fontFamily = systemMonospaced
     var fontSize = defaultFontSize
     /// Whether any installed font may be used, not only fixed-width ones.
     var allFonts = false
+    /// For rich notes: the font of text that has none of its own, such as in a
+    /// new note. "" means the system font.
+    var richFontFamily = systemMonospaced
+    var richFontSize = defaultRichFontSize
     /// In widths of a space.
     var tabWidth = defaultTabWidth
 
@@ -73,6 +81,32 @@ struct EditorStyle: Equatable {
         guard fontFamily != Self.systemMonospaced else { return monospaced }
         // The chosen font may since have been removed from this Mac.
         return Self.font(family: fontFamily, size: size, allFonts: allFonts) ?? monospaced
+    }
+
+    var richFont: NSFont {
+        let size = min(max(richFontSize, Self.fontSizes.lowerBound), Self.fontSizes.upperBound)
+        guard richFontFamily != Self.systemMonospaced else { return .systemFont(ofSize: size) }
+        // The chosen font may since have been removed from this Mac.
+        return NSFontManager.shared.font(withFamily: richFontFamily, traits: [], weight: 5, size: size)
+            ?? .systemFont(ofSize: size)
+    }
+
+    /// Families for rich notes. Those that ship with macOS are on every Mac, so
+    /// a note using them looks the same on all of them.
+    static func richFamilies(systemOnly: Bool) -> [String] {
+        NSFontManager.shared.availableFontFamilies.filter {
+            !$0.hasPrefix(".") && (!systemOnly || shipsWithMacOS(family: $0))
+        }
+    }
+
+    private static func shipsWithMacOS(family: String) -> Bool {
+        guard let member = NSFontManager.shared.availableMembers(ofFontFamily: family)?.first,
+              let name = member.first as? String,
+              let font = NSFont(name: name, size: defaultFontSize),
+              let url = CTFontCopyAttribute(font, kCTFontURLAttribute) as? URL
+        else { return false }
+        // Not the optional fonts macOS can download, which live elsewhere.
+        return url.path(percentEncoded: false).hasPrefix("/System/Library/Fonts/")
     }
 
     /// The installed families the editor can use, besides the system's.

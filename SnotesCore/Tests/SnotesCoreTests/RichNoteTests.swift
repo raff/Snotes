@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import SnotesCore
@@ -77,5 +78,52 @@ struct RichNoteTests {
         let cache = NoteTextCache()
 
         #expect(await cache.text(of: url) == .text("Hello world!"))
+    }
+}
+
+@MainActor
+struct RichFontTests {
+    @Test func readsTheFontTable() {
+        let rtf = #"{\rtf1\ansi{\fonttbl\f0\fswiss\fcharset0 Helvetica;\f1\froman\fcharset0 Palatino Linotype;}\f0 Hi}"#
+
+        #expect(RichText.fontNames(in: Data(rtf.utf8)) == ["Helvetica", "Palatino Linotype"])
+    }
+
+    @Test func readsAFontTableWithGroupsAndExtras() {
+        let rtf = #"{\rtf1{\fonttbl{\f0\fnil Calibri;}{\f1{\*\falt Arial}\fswiss Segoe UI;}}\f0 Hi}"#
+
+        #expect(RichText.fontNames(in: Data(rtf.utf8)) == ["Calibri", "Segoe UI"])
+    }
+
+    @Test func noFontTableMeansNoFonts() {
+        #expect(RichText.fontNames(in: Data(#"{\rtf1 Hi}"#.utf8)).isEmpty)
+    }
+
+    @Test func aNoteNamesTheFontsItLacks() throws {
+        let folder = try TemporaryDirectory()
+        let rtf = #"{\rtf1\ansi{\fonttbl\f0\fswiss Helvetica;\f1\froman Nonexistent Serif XYZ;}\f1 Hi}"#
+        let document = NoteDocument(url: try folder.file("a.rtf", rtf))
+
+        #expect(document.missingFonts == ["Nonexistent Serif XYZ"])
+        #expect(document.isLockedForMissingFonts)
+        document.acceptsFontLoss = true
+        #expect(!document.isLockedForMissingFonts)
+    }
+
+    @Test func fontsTheSystemWritesAreInstalled() throws {
+        let text = NSMutableAttributedString(string: "Hi ", attributes: [.font: NSFont.systemFont(ofSize: 14)])
+        text.append(NSAttributedString(string: "there", attributes: [
+            .font: NSFont.boldSystemFont(ofSize: 14),
+        ]))
+        text.append(NSAttributedString(string: " code", attributes: [
+            .font: NSFont.monospacedSystemFont(ofSize: 12, weight: .regular),
+        ]))
+        let data = try text.data(
+            from: NSRange(location: 0, length: text.length),
+            documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf]
+        )
+
+        #expect(!RichText.fontNames(in: data).isEmpty)
+        #expect(RichText.missingFonts(in: data).isEmpty)
     }
 }

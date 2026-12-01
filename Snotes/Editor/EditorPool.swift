@@ -67,7 +67,7 @@ final class EditorPool {
     }
 
     /// Makes the editor for `document` the only content of `container`.
-    func show(_ document: NoteDocument, in container: NSView, style: EditorStyle) {
+    func show(_ document: NoteDocument, in container: NSView, style: EditorStyle, isLocked: Bool) {
         editors = editors.filter { !$0.value.document.isDiscarded }
         statuses = statuses.filter { !$0.value.document.isDiscarded }
         let key = ObjectIdentifier(document)
@@ -76,6 +76,7 @@ final class EditorPool {
             ?? NoteEditor(document: document, style: style, status: status(for: document))
         editors[key] = editor
         editor.use(style)
+        editor.textView.isEditable = !isLocked
         editor.reloadIfNeeded()
 
         if editor.scrollView.superview !== container {

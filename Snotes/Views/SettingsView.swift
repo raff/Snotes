@@ -11,7 +11,11 @@ struct SettingsView: View {
     @AppStorage(PreferenceKey.allFonts) private var allFonts = false
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
     @AppStorage(PreferenceKey.newNotesAreRich) private var newNotesAreRich = false
+    @AppStorage(PreferenceKey.richFontFamily) private var richFontFamily = EditorStyle.systemMonospaced
+    @AppStorage(PreferenceKey.richFontSize) private var richFontSize = EditorStyle.defaultRichFontSize
+    @AppStorage(PreferenceKey.richSystemFontsOnly) private var richSystemFontsOnly = false
     @State private var families: [String] = []
+    @State private var richFamilies: [String] = []
 
     var body: some View {
         Form {
@@ -36,6 +40,20 @@ struct SettingsView: View {
                     LabeledContent("Tab width", value: "\(tabWidth) spaces")
                 }
             }
+            Section("Rich notes") {
+                Toggle("Only fonts that come with macOS", isOn: $richSystemFontsOnly)
+                Picker("Font", selection: $richFontFamily) {
+                    Text("System").tag(EditorStyle.systemMonospaced)
+                    Divider()
+                    ForEach(listedRichFamilies, id: \.self) { Text($0).tag($0) }
+                }
+                Stepper(value: $richFontSize, in: EditorStyle.fontSizes, step: 1) {
+                    LabeledContent("Font size", value: "\(Int(richFontSize)) pt")
+                }
+                Text("For new rich notes, and text with no font of its own. Fonts that come with macOS are on every Mac, so a note that uses only them looks the same everywhere. The Fonts panel (⌘T) in a note lists all fonts.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             Section("Notes") {
                 Picker("New notes are", selection: $newNotesAreRich) {
                     Text("Plain text").tag(false)
@@ -57,6 +75,9 @@ struct SettingsView: View {
         .frame(width: 520)
         .fixedSize(horizontal: false, vertical: true)
         .onChange(of: theme) { theme.apply() }
+        .task(id: richSystemFontsOnly) {
+            richFamilies = EditorStyle.richFamilies(systemOnly: richSystemFontsOnly)
+        }
         .task(id: allFonts) {
             families = EditorStyle.families(allFonts: allFonts)
             // A proportional font cannot stay chosen once only fixed-width ones are offered.
@@ -74,6 +95,15 @@ struct SettingsView: View {
             return families
         }
         return families + [fontFamily]
+    }
+
+    /// Includes the chosen font even when the filter or the Mac lacks it, so
+    /// that the picker can show it.
+    private var listedRichFamilies: [String] {
+        if richFontFamily == EditorStyle.systemMonospaced || richFamilies.contains(richFontFamily) {
+            return richFamilies
+        }
+        return richFamilies + [richFontFamily]
     }
 
     private var folderPath: String {
