@@ -20,6 +20,13 @@ final class EditorPool {
         documentToFocus = document
     }
 
+    /// Gives the cursor to this note's editor now, if it is on screen.
+    func focus(_ document: NoteDocument) {
+        let view = editors[ObjectIdentifier(document)]?.textView
+        let window = view?.window ?? NSApp.keyWindow
+        window?.makeFirstResponder(view?.window == nil ? nil : view)
+    }
+
     /// Makes the editor for `document` the only content of `container`.
     func show(_ document: NoteDocument, in container: NSView) {
         editors = editors.filter { !$0.value.document.isDiscarded }

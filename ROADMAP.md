@@ -6,7 +6,7 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 
 - [x] Skeleton app, iCloud Drive folder, note list
 - [x] Editor, new note, autosave, save on quit, conflict copy on save
-- [ ] Rename, delete to Trash
+- [x] Rename, delete to Trash
 - [ ] Live external changes: update while the app is in front, iCloud conflict
       versions, follow renames
 - [ ] Load evicted iCloud files without blocking the window

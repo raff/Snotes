@@ -30,6 +30,40 @@ enum NoteFile {
         return try unwrap(result, coordinationError)
     }
 
+    /// Renames a file, failing if another file has the new name.
+    static func move(_ source: URL, to destination: URL) throws {
+        let coordinator = NSFileCoordinator()
+        var coordinationError: NSError?
+        var result: Result<Void, any Error>?
+        coordinator.coordinate(
+            writingItemAt: source,
+            options: .forMoving,
+            writingItemAt: destination,
+            options: .forReplacing,
+            error: &coordinationError
+        ) { from, to in
+            result = Result {
+                try FileManager.default.moveItem(at: from, to: to)
+                coordinator.item(at: from, didMoveTo: to)
+            }
+        }
+        try unwrap(result, coordinationError)
+    }
+
+    /// Gives `body` exclusive access to remove a file.
+    static func remove(_ url: URL, using body: (URL) throws -> Void) throws {
+        var coordinationError: NSError?
+        var result: Result<Void, any Error>?
+        NSFileCoordinator().coordinate(
+            writingItemAt: url,
+            options: .forDeleting,
+            error: &coordinationError
+        ) { url in
+            result = Result { try body(url) }
+        }
+        try unwrap(result, coordinationError)
+    }
+
     /// The file's contents, or nil if there is no file.
     static func contentsIfPresent(_ url: URL) throws -> Data? {
         do {

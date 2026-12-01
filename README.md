@@ -4,13 +4,15 @@ A small notes and snippets app for macOS: a list of notes on the left, a
 plain-text editor on the right, and no Save dialogs. Notes are ordinary files in
 iCloud Drive.
 
-**Status: early development.** You can create and edit notes; renaming, deleting
-and searching are not built yet.
+**Status: early development.** You can create, edit, rename and delete notes;
+searching is not built yet.
 
 ## Features
 
 - New note with ⌘N, named `Untitled {n}`
 - Autosave while typing, when switching notes and on quit
+- Rename by editing the title in the top bar; ⌘⌫ in the list moves a note to
+  the Trash
 - One file per note in `iCloud Drive/Snotes`, or a folder you choose in Settings
 - Any file extension; only `.txt` is hidden in the note list
 - Text is never altered behind your back: no smart quotes, smart dashes or
@@ -18,8 +20,8 @@ and searching are not built yet.
 - If a file changes elsewhere while you have unsaved edits, your version is kept
   as a separate conflict copy
 
-Planned next: rename and delete, live updates from iCloud, find and replace, and
-search across notes. Rich text, Markdown preview and an iPad app come later. See
+Planned next: live updates from iCloud, find and replace, and search across
+notes. Rich text, Markdown preview and an iPad app come later. See
 the [roadmap](ROADMAP.md) and the [design notes](DESIGN.md).
 
 ## Requirements

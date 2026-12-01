@@ -40,8 +40,8 @@ collaborating with other people.
 | Action | How |
 |---|---|
 | New note | ⌘N or `+`. Selects the note, cursor in editor |
-| Rename | Click the title above the editor, or Return / context menu in sidebar |
-| Delete | ⌘⌫ in sidebar or context menu. Moves to Trash |
+| Rename | Click the title in the top bar, which is the only title shown. Return in the sidebar, the context menu or File > Rename put the cursor there. Return applies, Esc cancels |
+| Delete | ⌘⌫ with the sidebar focused, the context menu or File > Move to Trash. No confirmation |
 | Find / replace | ⌘F / ⌥⌘F, ⌘G for next |
 | Search all notes | ⇧⌘F focuses the sidebar field; Esc clears it |
 | Show in Finder | Context menu |
@@ -97,10 +97,12 @@ Snotes/                      Shown as
 - Renaming renames the file. If the new title ends in an extension (a final dot
   followed by at least one letter and no spaces), it is used as typed; otherwise
   `.txt` is added. So `run.sh` stays `run.sh`, and `Plan v1.5` is saved as
-  `Plan v1.5.txt`.
+  `Plan v1.5.txt`. A file that had no extension, such as `Makefile`, stays
+  without one.
 - `/` and `:` are replaced with `-`; leading dots are removed; empty titles are
   rejected; a title already in use (case-insensitive) gets a ` 2` suffix before
-  the extension.
+  the extension. Very long names are shortened to 200 bytes.
+- Renaming and deleting save the note first, and do nothing if that fails.
 
 ### Alternatives considered
 
@@ -154,16 +156,17 @@ Nothing is merged automatically and nothing is discarded.
 
 ```
 SnotesCore/          Swift package, shared with a future iPad app
-  Sources/SnotesCore/  Note, NoteFolder (listing), FolderLocator, NoteStore,
+  Sources/SnotesCore/  Note, NoteName, NoteFolder (listing), FolderLocator, NoteStore,
                        NoteDocument (autosave, conflicts), SaveSchedule,
                        NoteFile (coordinated I/O), TextFileFormat;
                        later FolderWatcher
   Tests/
 Snotes/              Mac app
-  App/                 SnotesApp, AppDelegate (save on quit, focus loss, sleep)
+  App/                 SnotesApp, AppDelegate (save on quit, focus loss, sleep),
+                       NoteCommands (File menu)
   Editor/              NoteEditor (one NSTextView per note), EditorPool
-  Views/               ContentView, SidebarView, NoteDetailView, EditorView,
-                       SettingsView; later TitleField
+  Views/               ContentView, SidebarView, NoteDetailView, TitleField,
+                       EditorView, SettingsView
 project.yml
 ```
 

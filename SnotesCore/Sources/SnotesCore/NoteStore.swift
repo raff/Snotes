@@ -37,15 +37,20 @@ public final class NoteStore {
     private let locator: FolderLocator
     private let defaults: UserDefaults
     private let saveSchedule: SaveSchedule
+    private let trash: (URL) throws -> Void
 
     public init(
         locator: FolderLocator = FolderLocator(),
         defaults: UserDefaults = .standard,
-        saveSchedule: SaveSchedule = SaveSchedule()
+        saveSchedule: SaveSchedule = SaveSchedule(),
+        trash: @escaping (URL) throws -> Void = {
+            try FileManager.default.trashItem(at: $0, resultingItemURL: nil)
+        }
     ) {
         self.locator = locator
         self.defaults = defaults
         self.saveSchedule = saveSchedule
+        self.trash = trash
     }
 
     /// Finds the notes folder and lists it.
@@ -125,6 +130,83 @@ public final class NoteStore {
         }
     }
 
+    /// Renames a note's file to match `title`. Returns false if nothing was
+    /// renamed.
+    @discardableResult
+    public func rename(_ id: Note.ID, to title: String) -> Bool {
+        guard case .ready(let folder) = state,
+              let note = notes.first(where: { $0.id == id }),
+              title != note.title,
+              let wanted = NoteName.filename(forTitle: title, replacing: id),
+              wanted != id
+        else { return false }
+
+        let source = folder.appending(path: id)
+        let document = documents[key(source)]
+        if let document, !document.save() {
+            errorMessage = "“\(note.title)” was not renamed because it could not be saved."
+            return false
+        }
+        do {
+            let entries = try FileManager.default.contentsOfDirectory(
+                atPath: folder.path(percentEncoded: false)
+            )
+            // Names still owed to unsaved notes are taken too.
+            let unsaved = documents.values
+                .filter { $0.isDirty && $0.url.deletingLastPathComponent().path == folder.path }
+                .map(\.url.lastPathComponent)
+            let filename = NoteName.unused(wanted, among: (entries + unsaved).filter { $0 != id })
+            guard filename != id else { return false }
+
+            let destination = folder.appending(path: filename)
+            try NoteFile.move(source, to: destination)
+
+            if let document {
+                documents[key(source)] = nil
+                documents[key(destination)]?.discard()
+                documents[key(destination)] = document
+                document.didMove(to: destination)
+            }
+            notes = try NoteFolder.notes(in: folder)
+            if selection == id { selection = filename }
+            return true
+        } catch {
+            errorMessage = "Could not rename “\(note.title)”. \(error.localizedDescription)"
+            return false
+        }
+    }
+
+    /// Moves a note's file to the Trash, saving any unsaved text into it first.
+    public func moveToTrash(_ id: Note.ID) {
+        guard case .ready(let folder) = state,
+              let index = notes.firstIndex(where: { $0.id == id })
+        else { return }
+        let title = notes[index].title
+        let url = folder.appending(path: id)
+        let document = documents[key(url)]
+        if let document, !document.save() {
+            errorMessage = "“\(title)” was not deleted because it could not be saved."
+            return
+        }
+        do {
+            // Already gone is as good as deleted.
+            if FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) {
+                try NoteFile.remove(url, using: trash)
+            }
+            document?.discard()
+            documents[key(url)] = nil
+
+            let wasSelected = selection == id
+            notes = try NoteFolder.notes(in: folder)
+            if wasSelected {
+                // The note that took its place, or the new last one.
+                selection = notes.isEmpty ? nil : notes[min(index, notes.count - 1)].id
+            }
+        } catch {
+            errorMessage = "Could not move “\(title)” to the Trash. \(error.localizedDescription)"
+        }
+    }
+
     /// Saves every note with unsaved changes. Returns false if any remain.
     @discardableResult
     public func saveAll() -> Bool {
@@ -187,7 +269,7 @@ public final class NoteStore {
             return
         }
         let url = folder.appending(path: selection)
-        let key = url.standardizedFileURL.path(percentEncoded: false)
+        let key = key(url)
         if let document = documents[key] {
             document.reloadIfClean()
             selectedDocument = document
@@ -200,6 +282,10 @@ public final class NoteStore {
             documents[key] = document
             selectedDocument = document
         }
+    }
+
+    private func key(_ url: URL) -> String {
+        url.standardizedFileURL.path(percentEncoded: false)
     }
 
     /// Drops matching documents that have nothing left to save.

@@ -51,7 +51,11 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
     func restore(_ position: Position) {
         select(NSRange(location: position.cursor, length: position.length))
         textView.scrollRangeToVisible(textView.selectedRange())
-        scrollView.contentView.scroll(to: NSPoint(x: 0, y: position.scroll))
+        // The text may be shorter than when the position was recorded.
+        let clip = scrollView.contentView
+        var bounds = clip.bounds
+        bounds.origin.y = position.scroll
+        clip.scroll(to: clip.constrainBoundsRect(bounds).origin)
         scrollView.reflectScrolledClipView(scrollView.contentView)
     }
 

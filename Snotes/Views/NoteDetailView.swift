@@ -5,9 +5,13 @@ import SwiftUI
 struct NoteDetailView: View {
     @Environment(NoteStore.self) private var store
     let editors: EditorPool
+    @Binding var noteToRename: Note.ID?
 
     var body: some View {
         if let document = store.selectedDocument {
+            let id = document.url.lastPathComponent
+            let title = store.notes.first { $0.id == id }?.title
+                ?? Note.title(forFilename: id)
             VStack(spacing: 0) {
                 NoticeBars(document: document)
                 switch document.content {
@@ -25,10 +29,44 @@ struct NoteDetailView: View {
                     }
                 }
             }
-            .navigationTitle(Note.title(forFilename: document.url.lastPathComponent))
+            .editableWindowTitle(title) {
+                TitleField(
+                    noteID: id,
+                    title: title,
+                    noteToRename: $noteToRename,
+                    rename: { store.rename($0, to: $1) },
+                    done: { editors.focus(document) }
+                )
+                .frame(minWidth: 120, idealWidth: 360, maxWidth: 360)
+            }
         } else {
             ContentUnavailableView("No Note Selected", systemImage: "doc.text")
                 .navigationTitle("Snotes")
+        }
+    }
+}
+
+private extension View {
+    /// Shows `field` in the toolbar in place of the window's title text. The
+    /// window keeps its name for the Window menu and Mission Control.
+    @ViewBuilder
+    func editableWindowTitle(_ title: String, @ViewBuilder field: () -> some View) -> some View {
+        let field = field()
+        if #available(macOS 26, *) {
+            navigationTitle(title)
+                .toolbar(removing: .title)
+                .toolbar {
+                    // Without a button-like background, it reads as a title.
+                    ToolbarItem(placement: .navigation) { field }
+                        .sharedBackgroundVisibility(.hidden)
+                }
+        } else if #available(macOS 15, *) {
+            navigationTitle(title)
+                .toolbar(removing: .title)
+                .toolbar { ToolbarItem(placement: .navigation) { field } }
+        } else {
+            navigationTitle("")
+                .toolbar { ToolbarItem(placement: .navigation) { field } }
         }
     }
 }

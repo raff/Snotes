@@ -13,10 +13,7 @@ struct SnotesApp: App {
         }
         .defaultSize(width: 1000, height: 700)
         .commands {
-            CommandGroup(replacing: .newItem) {
-                Button("New Note") { delegate.store.newNote(focusing: delegate.editors) }
-                    .keyboardShortcut("n")
-            }
+            NoteCommands(store: delegate.store, editors: delegate.editors)
         }
 
         Settings {

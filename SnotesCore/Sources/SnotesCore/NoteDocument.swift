@@ -18,7 +18,7 @@ public final class NoteDocument {
     /// Larger files are not opened in the editor.
     static let sizeLimit = 10_000_000
 
-    public let url: URL
+    public private(set) var url: URL
     public private(set) var content = Content.text
     /// Increases when the text is replaced from disk, so editors can reload.
     public private(set) var revision = 0
@@ -118,6 +118,11 @@ public final class NoteDocument {
         } catch {
             makeUnavailable(error.localizedDescription)
         }
+    }
+
+    /// Follows a rename of the file.
+    func didMove(to url: URL) {
+        self.url = url
     }
 
     func discard() {

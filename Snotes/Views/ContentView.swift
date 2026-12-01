@@ -5,6 +5,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(NoteStore.self) private var store
     let editors: EditorPool
+    @State private var noteToRename: Note.ID?
 
     var body: some View {
         @Bindable var store = store
@@ -31,7 +32,7 @@ struct ContentView: View {
             ProgressView()
         case .ready:
             NavigationSplitView {
-                SidebarView()
+                SidebarView(noteToRename: $noteToRename)
                     .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 400)
                     .toolbar {
                         Button("New Note", systemImage: "plus") {
@@ -40,7 +41,7 @@ struct ContentView: View {
                         .help("New Note (⌘N)")
                     }
             } detail: {
-                NoteDetailView(editors: editors)
+                NoteDetailView(editors: editors, noteToRename: $noteToRename)
             }
         case .missingFolder(let url):
             FolderProblemView(

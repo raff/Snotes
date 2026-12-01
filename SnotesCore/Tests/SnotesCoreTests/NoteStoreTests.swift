@@ -246,4 +246,151 @@ final class NoteStoreTests {
         #expect(second.selection == "b.txt")
         #expect(second.selectedDocument != nil)
     }
+
+    /// A store on a folder holding the named notes. Deleted files go to a
+    /// directory in the temporary home, not to the user's Trash.
+    private func makeStore(notes names: [String]) throws -> (NoteStore, URL) {
+        let folder = try home.directory("notes")
+        let bin = try home.directory("bin")
+        for name in names { try home.file("notes/\(name)", name) }
+        let store = NoteStore(locator: locator, defaults: defaults) { url in
+            try FileManager.default.moveItem(at: url, to: bin.appending(path: url.lastPathComponent))
+        }
+        store.choose(folder: folder)
+        return (store, folder)
+    }
+
+    private func filenames(_ folder: URL) throws -> [String] {
+        try FileManager.default
+            .contentsOfDirectory(atPath: folder.path(percentEncoded: false))
+            .sorted()
+    }
+
+    @Test func renamingKeepsTheOpenNoteAndItsUnsavedText() throws {
+        let (store, folder) = try makeStore(notes: ["a.txt", "m.txt"])
+        store.selection = "a.txt"
+        let document = try #require(store.selectedDocument)
+        document.textDidChange { "unsaved" }
+
+        #expect(store.rename("a.txt", to: "z"))
+
+        #expect(try filenames(folder) == ["m.txt", "z.txt"])
+        #expect(store.notes.map(\.title) == ["m", "z"])
+        #expect(store.selection == "z.txt")
+        #expect(store.selectedDocument === document)
+        #expect(try contents(folder.appending(path: "z.txt")) == "unsaved")
+
+        document.textDidChange { "after" }
+        store.saveAll()
+        #expect(try filenames(folder) == ["m.txt", "z.txt"])
+        #expect(try contents(folder.appending(path: "z.txt")) == "after")
+        #expect(defaults.string(forKey: NoteStore.selectionDefaultsKey) == "z.txt")
+    }
+
+    @Test func renamingAnotherNoteLeavesTheSelection() throws {
+        let (store, _) = try makeStore(notes: ["a.txt", "b.txt"])
+        store.selection = "a.txt"
+
+        store.rename("b.txt", to: "c.js")
+
+        #expect(store.selection == "a.txt")
+        #expect(store.notes.map(\.id) == ["a.txt", "c.js"])
+    }
+
+    @Test func renamingNeverOverwrites() throws {
+        let (store, folder) = try makeStore(notes: ["a.txt", "b.txt"])
+
+        store.rename("a.txt", to: "B")
+
+        #expect(try filenames(folder) == ["B 2.txt", "b.txt"])
+        #expect(try contents(folder.appending(path: "b.txt")) == "b.txt")
+        #expect(try contents(folder.appending(path: "B 2.txt")) == "a.txt")
+    }
+
+    @Test func renamingCanChangeOnlyTheCase() throws {
+        let (store, folder) = try makeStore(notes: ["todo.txt"])
+        store.selection = "todo.txt"
+
+        #expect(store.rename("todo.txt", to: "ToDo"))
+
+        #expect(try filenames(folder) == ["ToDo.txt"])
+        #expect(store.selection == "ToDo.txt")
+        #expect(store.errorMessage == nil)
+    }
+
+    @Test(arguments: ["a", "", "  ", "..."])
+    func renamingToTheSameOrAnEmptyTitleDoesNothing(title: String) throws {
+        let (store, folder) = try makeStore(notes: ["a.txt"])
+
+        #expect(!store.rename("a.txt", to: title))
+        #expect(try filenames(folder) == ["a.txt"])
+        #expect(store.errorMessage == nil)
+    }
+
+    @Test func committingAnUnchangedTitleNeverAddsAnExtension() throws {
+        let (store, folder) = try makeStore(notes: ["Makefile"])
+
+        #expect(!store.rename("Makefile", to: "Makefile"))
+        #expect(try filenames(folder) == ["Makefile"])
+    }
+
+    @Test func renamingAMissingFileReportsAnError() throws {
+        let (store, folder) = try makeStore(notes: ["a.txt"])
+        try FileManager.default.removeItem(at: folder.appending(path: "a.txt"))
+
+        #expect(!store.rename("a.txt", to: "b"))
+        #expect(store.errorMessage != nil)
+        #expect(try filenames(folder).isEmpty)
+    }
+
+    @Test func trashingSavesFirstAndSelectsTheNeighbour() throws {
+        let (store, folder) = try makeStore(notes: ["a.txt", "b.txt", "c.txt"])
+        store.selection = "b.txt"
+        let document = try #require(store.selectedDocument)
+        document.textDidChange { "last words" }
+
+        store.moveToTrash("b.txt")
+
+        #expect(try filenames(folder) == ["a.txt", "c.txt"])
+        #expect(try contents(home.url.appending(path: "bin/b.txt")) == "last words")
+        #expect(store.selection == "c.txt")
+        #expect(document.isDiscarded)
+
+        store.moveToTrash("c.txt")
+        #expect(store.selection == "a.txt")
+        store.moveToTrash("a.txt")
+        #expect(store.selection == nil)
+        #expect(store.selectedDocument == nil)
+
+        // A discarded document must not bring its file back.
+        document.textDidChange { "ghost" }
+        store.saveAll()
+        #expect(try filenames(folder).isEmpty)
+    }
+
+    @Test func trashingAnotherNoteLeavesTheSelection() throws {
+        let (store, _) = try makeStore(notes: ["a.txt", "b.txt"])
+        store.selection = "b.txt"
+
+        store.moveToTrash("a.txt")
+
+        #expect(store.selection == "b.txt")
+    }
+
+    @Test func aFailedTrashKeepsTheNote() throws {
+        let folder = try home.directory("notes")
+        try home.file("notes/a.txt")
+        let store = NoteStore(locator: locator, defaults: defaults) { _ in
+            throw CocoaError(.featureUnsupported)
+        }
+        store.choose(folder: folder)
+        store.selection = "a.txt"
+
+        store.moveToTrash("a.txt")
+
+        #expect(store.errorMessage != nil)
+        #expect(try filenames(folder) == ["a.txt"])
+        #expect(store.selection == "a.txt")
+        #expect(store.selectedDocument?.isDiscarded == false)
+    }
 }

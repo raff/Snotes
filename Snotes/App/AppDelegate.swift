@@ -21,6 +21,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // Leaving a title field applies the rename that was being typed.
+        for window in sender.windows
+        where (window.firstResponder as? NSTextView)?.isFieldEditor == true {
+            window.makeFirstResponder(nil)
+        }
         editors.rememberPositions()
         if store.saveAll() { return .terminateNow }
 
