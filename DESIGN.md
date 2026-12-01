@@ -176,7 +176,9 @@ Snotes/              Mac app
   Editor/              NoteEditor (one NSTextView per note), EditorPool
   Views/               ContentView, SidebarView, NoteDetailView, TitleField,
                        EditorView, SearchField, SettingsView
-project.yml
+scripts/              make-icon.swift (draws the app icon)
+project.yml           XcodeGen project definition
+Makefile              build, test, install
 ```
 
 Rules that keep later features cheap:

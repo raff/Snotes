@@ -32,32 +32,44 @@ the [roadmap](ROADMAP.md) and the [design notes](DESIGN.md).
 
 Developed with Xcode 26.6 on macOS 26; older versions have not been tested.
 
-## Build and run
-
-The Xcode project is generated from `project.yml` and is not checked in.
+## Build and install
 
 ```sh
 git clone https://github.com/raff/Snotes.git
 cd Snotes
-xcodegen generate
+make install      # builds, then copies Snotes.app to /Applications
+```
+
+| Command | Does |
+|---|---|
+| `make` | Builds a universal release app in `build/` |
+| `make run` | Builds and opens it |
+| `make install` | Builds and copies it to `/Applications` |
+| `make test` | Runs the tests |
+| `make icon` | Redraws the app icon from `scripts/make-icon.swift` |
+| `make clean` | Removes build output and the generated Xcode project |
+
+Quit Snotes before installing. Use `make install INSTALL_DIR=~/Applications` to
+install somewhere else.
+
+The app is signed to run locally only: it is meant to be built on the Mac that
+runs it, and macOS may ask for folder access again after a rebuild.
+
+## Development
+
+The Xcode project is generated from `project.yml` and is not checked in.
+
+```sh
+make project
 open Snotes.xcodeproj      # then press ⌘R
 ```
 
-Run `xcodegen generate` again after adding or removing source files.
-
-The app is signed to run locally only, so macOS may ask for folder access again
-after a rebuild.
+Run `make project` again after adding or removing source files.
 
 To try the app against another folder without changing the saved setting:
 
 ```sh
 open -n path/to/Snotes.app --args -notesFolderPath /path/to/folder
-```
-
-## Tests
-
-```sh
-swift test --package-path SnotesCore
 ```
 
 ## Layout
@@ -67,6 +79,8 @@ swift test --package-path SnotesCore
 | `SnotesCore/` | Swift package: notes, storage and autosave, with no UI code |
 | `Snotes/` | The Mac app (SwiftUI, with an AppKit text view as the editor) |
 | `project.yml` | XcodeGen project definition |
+| `Makefile` | Build, test and install commands |
+| `scripts/` | The script that draws the app icon |
 
 ## License
 
