@@ -1,3 +1,4 @@
+import AppKit
 import SnotesCore
 import SwiftUI
 
@@ -34,6 +35,7 @@ struct NoteCommands: Commands {
     let editors: EditorPool
     @FocusedValue(\.noteActions) private var actions
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
+    @AppStorage(PreferenceKey.newNotesAreRich) private var newNotesAreRich = false
 
     /// Goes to the next match of the search in the open note, or else in the
     /// next note of the results, wrapping around.
@@ -57,6 +59,32 @@ struct NoteCommands: Commands {
         }
     }
 
+    private var currentTextView: NSTextView? {
+        NSApp.keyWindow?.firstResponder as? NSTextView
+    }
+
+    /// Formatting applies to rich notes only.
+    private var currentRichTextView: NSTextView? {
+        currentTextView.flatMap { $0.isRichText && !$0.isFieldEditor ? $0 : nil }
+    }
+
+    /// Adds the trait to the selection, or removes it if the selection has it.
+    private func toggle(_ trait: NSFontTraitMask) {
+        guard let view = currentRichTextView else { return }
+        let range = view.selectedRange()
+        let font = range.length > 0
+            ? view.textStorage?.attribute(.font, at: range.location, effectiveRange: nil) as? NSFont
+            : view.typingAttributes[.font] as? NSFont
+        let manager = NSFontManager.shared
+        let item = NSMenuItem()
+        item.tag = Int(trait.rawValue)
+        if let font, manager.traits(of: font).contains(trait) {
+            manager.removeFontTrait(item)
+        } else {
+            manager.addFontTrait(item)
+        }
+    }
+
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
             Button("New Note") {
@@ -65,6 +93,12 @@ struct NoteCommands: Commands {
                 store.newNote(focusing: editors)
             }
             .keyboardShortcut("n")
+            // The other format from the one New Note makes.
+            Button(newNotesAreRich ? "New Plain Note" : "New Rich Note") {
+                search.query = ""
+                store.newNote(format: newNotesAreRich ? .plainText : .richText, focusing: editors)
+            }
+            .keyboardShortcut("n", modifiers: [.command, .shift])
             Divider()
             Button("Rename") { actions?.rename() }
                 .disabled(actions == nil)
@@ -83,6 +117,25 @@ struct NoteCommands: Commands {
             Button("Move Down") { actions?.moveDown?() }
                 .keyboardShortcut(.moveFavoriteDown)
                 .disabled(actions?.moveDown == nil)
+        }
+        CommandGroup(after: .pasteboard) {
+            Button("Paste and Match Style") {
+                currentTextView?.pasteAsPlainText(nil)
+            }
+            .keyboardShortcut("v", modifiers: [.command, .option, .shift])
+        }
+        CommandMenu("Format") {
+            Button("Bold") { toggle(.boldFontMask) }
+                .keyboardShortcut("b")
+            Button("Italic") { toggle(.italicFontMask) }
+                .keyboardShortcut("i")
+            Button("Underline") { currentRichTextView?.underline(nil) }
+                .keyboardShortcut("u")
+            Divider()
+            Button("Show Fonts") { NSFontManager.shared.orderFrontFontPanel(nil) }
+                .keyboardShortcut("t")
+            Button("Show Colors") { NSApp.orderFrontColorPanel(nil) }
+                .keyboardShortcut("c", modifiers: [.command, .shift])
         }
         CommandGroup(before: .toolbar) {
             Button(showsStatusBar ? "Hide Status Bar" : "Show Status Bar") {

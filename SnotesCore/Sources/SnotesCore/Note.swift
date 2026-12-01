@@ -3,10 +3,13 @@ import Foundation
 /// How a note is stored. Format-specific behaviour belongs here.
 public enum NoteFormat: CaseIterable, Sendable {
     case plainText
+    /// RTF. Only the text is understood here; the editor handles the rest.
+    case richText
 
     public var fileExtension: String {
         switch self {
         case .plainText: "txt"
+        case .richText: "rtf"
         }
     }
 
@@ -19,7 +22,7 @@ public enum NoteFormat: CaseIterable, Sendable {
 }
 
 /// One note, backed by one file. The title is the filename, without the
-/// extension for `.txt` files.
+/// extension for `.txt` and `.rtf` files.
 public struct Note: Identifiable, Hashable, Sendable {
     public let url: URL
     public let format: NoteFormat
@@ -40,6 +43,7 @@ public struct Note: Identifiable, Hashable, Sendable {
 
     public static func title(forFilename filename: String) -> String {
         let name = filename as NSString
-        return name.pathExtension.lowercased() == "txt" ? name.deletingPathExtension : filename
+        let known = ["txt", "rtf"].contains(name.pathExtension.lowercased())
+        return known ? name.deletingPathExtension : filename
     }
 }

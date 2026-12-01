@@ -7,6 +7,8 @@ struct EditorView: NSViewRepresentable {
     let document: NoteDocument
     /// Passed in so that a reload from disk updates the view.
     let revision: Int
+    /// Refuses edits, for a note whose fonts would be lost.
+    let isLocked: Bool
     /// Likewise for a change of settings.
     let style: EditorStyle
 
@@ -15,6 +17,6 @@ struct EditorView: NSViewRepresentable {
     }
 
     func updateNSView(_ container: NSView, context: Context) {
-        editors.show(document, in: container, style: style)
+        editors.show(document, in: container, style: style, isLocked: isLocked)
     }
 }

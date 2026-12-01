@@ -37,17 +37,27 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 
 ## v2 — rich text and rich paste
 
-- [ ] Per-note format: plain (`.txt`) or rich (`.rtf`, or `.rtfd` once it has images)
-- [ ] "New Rich Note" command; default format setting
-- [ ] Font, style, color and list controls
-- [ ] Separate font settings for rich notes (own keys, e.g. `richFontFamily`,
-      `richFontSize`; all fonts, no fixed-width filter). Decide how the font
-      applies: probably only as the default for new or unstyled text, keeping
-      per-run fonts from the file. Give rich notes their own Settings section,
-      or split the Editor section into plain and rich.
-- [ ] Rich paste in rich notes; "Paste and Match Style"
+Built on the `rich-text` branch, not yet checked by eye: items marked (new) have
+only had their core logic tested.
+
+- [x] Per-note format: plain (`.txt`) or rich (`.rtf`; `.rtfd` once it has images)
+      — `.rtf` files open as rich notes (new)
+- [x] "New Rich Note" command (⇧⌘N) (new); default format setting in Settings
+      (new), which flips the command to "New Plain Note"
+- [~] Font, style, color and list controls: Bold, Italic, Underline, and the
+      font and color panels in a Format menu (new); lists still to do
+- [x] Separate font settings for rich notes (new): font and size for new notes
+      and text with no font of its own, with a checkbox to list only the fonts
+      that come with macOS. A note's own fonts stay in the note.
+- [x] Fonts missing on this Mac (new): the note is read-only, with a notice and
+      "Edit Anyway", because saving would replace them with similar ones, on
+      every Mac. A way to keep the original names would need a rewrite of how
+      the RTF is read and written; only worth it if this gets in the way.
+- [x] Rich paste in rich notes (the text view's own); "Paste and Match Style"
+      (⌥⇧⌘V) (new)
 - [ ] Convert between plain and rich (warn that formatting will be lost)
-- [ ] Global search over rich note text
+- [x] Global search over rich note text (new)
+- [x] Icon in the list to tell rich notes from plain ones (new)
 
 Feasibility: `NSTextView` already reads RTF and HTML from the clipboard, so
 copying from Word or a web page should keep fonts, styles, colors and simple
