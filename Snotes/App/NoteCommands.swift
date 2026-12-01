@@ -35,6 +35,28 @@ struct NoteCommands: Commands {
     @FocusedValue(\.noteActions) private var actions
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
 
+    /// Goes to the next match of the search in the open note, or else in the
+    /// next note of the results, wrapping around.
+    private func step(forward: Bool) {
+        guard search.isActive, let document = store.selectedDocument else { return }
+        if editors.step(search.query, in: document, forward: forward) { return }
+        let ids = search.results.map(\.id)
+        guard !ids.isEmpty else { return }
+        let next: Int
+        if let current = ids.firstIndex(of: store.selection ?? "") {
+            next = (current + (forward ? 1 : ids.count - 1)) % ids.count
+        } else {
+            next = forward ? 0 : ids.count - 1
+        }
+        editors.revealsLastMatch = !forward
+        if ids[next] == store.selection {
+            // No selection change will reveal it.
+            editors.reveal(search.query, in: document, forFind: true)
+        } else {
+            store.selection = ids[next]
+        }
+    }
+
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
             Button("New Note") {
@@ -73,6 +95,13 @@ struct NoteCommands: Commands {
                 NotificationCenter.default.post(name: .searchAllNotes, object: nil)
             }
             .keyboardShortcut("f", modifiers: [.command, .shift])
+            // ⌘G and ⇧⌘G stay within the open note.
+            Button("Next Match in All Notes") { step(forward: true) }
+                .keyboardShortcut("g", modifiers: [.command, .control])
+                .disabled(!search.isActive)
+            Button("Previous Match in All Notes") { step(forward: false) }
+                .keyboardShortcut("g", modifiers: [.command, .control, .shift])
+                .disabled(!search.isActive)
         }
     }
 }

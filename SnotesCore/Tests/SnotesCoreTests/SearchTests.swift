@@ -13,6 +13,13 @@ struct TextSearchTests {
         #expect(TextSearch.firstMatch(of: query, in: "un café au lait") != nil)
     }
 
+    @Test func findsTheLastMatch() throws {
+        let text = "cat Cat\ncat"
+        let match = try #require(TextSearch.lastMatch(of: "CAT", in: text))
+
+        #expect(text.distance(from: text.startIndex, to: match.lowerBound) == 8)
+    }
+
     @Test func showsTheMatchingLine() throws {
         let result = try excerpt("dog", in: "first\n\tthe Dog barks \nlast")
 

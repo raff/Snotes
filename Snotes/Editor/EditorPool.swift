@@ -10,7 +10,9 @@ final class EditorPool {
     private var editors: [ObjectIdentifier: NoteEditor] = [:]
     private var statuses: [ObjectIdentifier: (document: NoteDocument, status: EditorStatus)] = [:]
     private var documentToFocus: NoteDocument?
-    private var pendingReveal: (document: NoteDocument, query: String, forFind: Bool)?
+    private var pendingReveal: (document: NoteDocument, query: String, forFind: Bool, last: Bool)?
+    /// One-shot: the next reveal selects the last match, not the first.
+    var revealsLastMatch = false
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -24,7 +26,8 @@ final class EditorPool {
 
     /// Highlights `query` in this note's editor, once it is on screen.
     func reveal(_ query: String, in document: NoteDocument, forFind: Bool) {
-        pendingReveal = (document, query, forFind)
+        pendingReveal = (document, query, forFind, revealsLastMatch)
+        revealsLastMatch = false
         DispatchQueue.main.async { self.performPendingReveal() }
     }
 
@@ -39,7 +42,12 @@ final class EditorPool {
               !editor.isAwaitingRestore
         else { return }
         self.pendingReveal = nil
-        editor.reveal(pendingReveal.query, forFind: pendingReveal.forFind)
+        editor.reveal(pendingReveal.query, forFind: pendingReveal.forFind, last: pendingReveal.last)
+    }
+
+    /// Moves to the next (or previous) match of `query` in this note.
+    func step(_ query: String, in document: NoteDocument, forward: Bool) -> Bool {
+        editors[ObjectIdentifier(document)]?.step(query, forward: forward) ?? false
     }
 
     /// Gives the cursor to this note's editor now, if it is on screen.

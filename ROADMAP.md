@@ -20,15 +20,20 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 - [x] Font (fixed-width only) and tab width settings
 - [x] Font list choice for plain notes: fixed-width only (the default) or all
       fonts, as a checkbox in Settings
-- [ ] Choose the colors of the different panes
 - [x] Favorite notes at the top of the list, in the user's order
 
 ## Search improvements
 
-- [ ] Step through matches across notes from the editor: after the last match in
+- [x] Step through matches across notes from the editor: after the last match in
       a note, move to the first match in the next result, and the reverse for
       previous. Today ⌘G stays within the open note, and changing notes means
-      going back to the list.
+      going back to the list. ⌘G and ⇧⌘G keep their meaning (within the note);
+      the across-notes commands get their own shortcuts, ⌃⌘G and
+      ⌃⇧⌘G.
+
+## Later: editor comforts
+
+- [ ] Choose the colors of the different panes (lower priority)
 
 ## v2 — rich text and rich paste
 

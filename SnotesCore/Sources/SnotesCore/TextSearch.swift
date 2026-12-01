@@ -13,6 +13,11 @@ public enum TextSearch {
         text.range(of: query, options: [.caseInsensitive, .diacriticInsensitive])
     }
 
+    /// The last match of `query`, ignoring case and diacritics.
+    public static func lastMatch(of query: String, in text: String) -> Range<String.Index>? {
+        text.range(of: query, options: [.caseInsensitive, .diacriticInsensitive, .backwards])
+    }
+
     /// One line of context around `match`, short enough for a list row.
     static func excerpt(of text: String, around match: Range<String.Index>) -> Excerpt {
         let leading = 24, trailing = 80

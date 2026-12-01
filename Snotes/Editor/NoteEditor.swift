@@ -80,10 +80,34 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
     /// Selects and highlights the first match of `query`, if there is one.
     ///
     /// - Parameter forFind: also make it the text that ⌘G and ⌘F look for.
-    func reveal(_ query: String, forFind: Bool) {
+    /// - Parameter last: select the last match instead.
+    func reveal(_ query: String, forFind: Bool, last: Bool = false) {
         let text = textView.string
-        guard let match = TextSearch.firstMatch(of: query, in: text) else { return }
-        let range = NSRange(match, in: text)
+        guard let match = last
+            ? TextSearch.lastMatch(of: query, in: text)
+            : TextSearch.firstMatch(of: query, in: text)
+        else { return }
+        show(NSRange(match, in: text), forFind: forFind)
+    }
+
+    /// Selects the match of `query` after (or before) the selection. False if
+    /// there is none.
+    func step(_ query: String, forward: Bool) -> Bool {
+        let text = textView.string as NSString
+        let selected = textView.selectedRange()
+        let options: NSString.CompareOptions = forward
+            ? [.caseInsensitive, .diacriticInsensitive]
+            : [.caseInsensitive, .diacriticInsensitive, .backwards]
+        let area = forward
+            ? NSRange(location: NSMaxRange(selected), length: text.length - NSMaxRange(selected))
+            : NSRange(location: 0, length: selected.location)
+        let found = text.range(of: query, options: options, range: area)
+        guard found.location != NSNotFound else { return false }
+        show(found, forFind: true)
+        return true
+    }
+
+    private func show(_ range: NSRange, forFind: Bool) {
         textView.setSelectedRange(range)
         textView.scrollRangeToVisible(range)
         textView.showFindIndicator(for: range)

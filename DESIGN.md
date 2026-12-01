@@ -44,7 +44,8 @@ collaborating with other people.
 | Delete | ⌘⌫ with the sidebar focused, the context menu (which shows the shortcut) or File > Move to Trash. No confirmation |
 | Favorite | ⌘D with the sidebar focused, the context menu or File > Add to Favorites |
 | Reorder favorites | Drag, ⌃⌘↑ / ⌃⌘↓ with the sidebar focused, the context menu or the File menu |
-| Find / replace | ⌘F / ⌥⌘F, ⌘G for next |
+| Find / replace | ⌘F / ⌥⌘F, ⌘G / ⇧⌘G for next / previous in the note |
+| Step through search results | ⌃⌘G / ⌃⇧⌘G: next / previous match, moving on to the next note of the results (wrapping) when the open one has no more |
 | Search all notes | ⇧⌘F focuses the sidebar field. ↑ ↓ move through results, Return goes to the match, Esc clears. A new note also clears it |
 | Show in Finder | Context menu |
 
