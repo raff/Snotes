@@ -3,3 +3,4 @@
 build/
 *.xcodeproj/
 SnotesCore/.swiftpm/
+mcp-server.log
