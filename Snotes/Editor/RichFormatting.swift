@@ -35,6 +35,8 @@ extension NSTextView {
     func toggleList(_ format: NSTextList.MarkerFormat) {
         let isAlready = paragraphStyle(at: selectedParagraphs.location)?.textLists.last?
             .markerFormat == format
+        // A list typed or imported as text ("•", "-", "1.") becomes a real one.
+        if !isAlready { removeTypedMarkers() }
         // One list shared by all the paragraphs: each list numbers its own items.
         let list = NSTextList(markerFormat: format, options: 0)
         changeParagraphs { style in
@@ -49,6 +51,36 @@ extension NSTextView {
                 style.textLists = lists
             }
         }
+    }
+
+    /// Text at the start of a line that stands in for a list marker.
+    private static let typedMarker = try! NSRegularExpression(
+        pattern: #"^(?:[•◦▪▫●○‣⁃·]|[-*–]|\d{1,3}[.)])[ \t]+"#
+    )
+
+    /// Deletes typed markers from the selected paragraphs, and keeps them
+    /// selected.
+    private func removeTypedMarkers() {
+        let text = string as NSString
+        let range = selectedParagraphs
+        var starts: [(location: Int, length: Int)] = []
+        var location = range.location
+        while location < NSMaxRange(range) {
+            let paragraph = text.paragraphRange(for: NSRange(location: location, length: 0))
+            if let match = Self.typedMarker.firstMatch(
+                in: string, options: .anchored, range: paragraph
+            ) {
+                starts.append((match.range.location, match.range.length))
+            }
+            location = max(NSMaxRange(paragraph), location + 1)
+        }
+        guard !starts.isEmpty else { return }
+        // From the end, so earlier positions stay valid.
+        for start in starts.reversed() {
+            insertText("", replacementRange: NSRange(location: start.location, length: start.length))
+        }
+        let removed = starts.reduce(0) { $0 + $1.length }
+        setSelectedRange(NSRange(location: range.location, length: max(0, range.length - removed)))
     }
 
     /// Moves the selected paragraphs one level in or out. In a list that means

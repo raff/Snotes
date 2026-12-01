@@ -46,7 +46,9 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
       above the text (Bold, Italic, Underline, alignment including justify,
       bulleted and numbered lists with nesting, indent, links). Return
       continues a list and ends it on an empty item; Tab and Shift-Tab change
-      the level. Links: ⌘K adds, ⌘-click opens, the menu removes.
+      the level. Links: ⌘K adds, ⌘-click opens (a plain click places the cursor), the menu removes.
+      Making a list from lines that start with a typed "•", "-" or "1." removes
+      those characters.
       Known gap: a list started on the empty last line shows no bullet until
       text is typed.
 - [ ] Format bar: show which styles apply to the selection

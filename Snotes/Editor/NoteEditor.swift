@@ -180,6 +180,12 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         updatePosition()
     }
 
+    /// A plain click only places the cursor, so that a link's text can be
+    /// edited. ⌘-click opens it, in `NoteTextView.mouseDown`.
+    func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
+        true
+    }
+
     func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
         guard isRich, textView.isInList else { return false }
         switch selector {
