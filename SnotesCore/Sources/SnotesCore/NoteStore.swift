@@ -268,6 +268,40 @@ public final class NoteStore {
         }
     }
 
+    /// Makes a note of another format from `contents` and moves the original to
+    /// the Trash, keeping its place among the favorites. Selects the new note.
+    @discardableResult
+    public func convert(_ id: Note.ID, to format: NoteFormat, contents: Data) -> Bool {
+        guard case .ready(let folder) = state,
+              let note = notes.first(where: { $0.id == id }),
+              note.format != format
+        else { return false }
+        if let document = documents[key(folder.appending(path: id))], !document.save() {
+            errorMessage = "“\(note.title)” was not converted because it could not be saved."
+            return false
+        }
+        do {
+            let entries = try FileManager.default.contentsOfDirectory(
+                atPath: folder.path(percentEncoded: false)
+            )
+            let filename = NoteName.unused(
+                note.title + "." + format.fileExtension,
+                among: entries.filter { $0 != id }
+            )
+            try NoteFile.create(folder.appending(path: filename), containing: contents)
+            // The new note takes the old one's star and place, so that the old
+            // one can go without unmarking anything.
+            renameFavorite(id, to: filename)
+            moveToTrash(id)
+            show(try NoteFolder.notes(in: folder))
+            selection = filename
+            return true
+        } catch {
+            errorMessage = "Could not convert “\(note.title)”. \(error.localizedDescription)"
+            return false
+        }
+    }
+
     /// Moves a note's file to the Trash, saving any unsaved text into it first.
     public func moveToTrash(_ id: Note.ID) {
         guard case .ready(let folder) = state,

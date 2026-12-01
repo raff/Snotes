@@ -37,6 +37,8 @@ struct NoteCommands: Commands {
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
     @AppStorage(PreferenceKey.newNotesAreRich) private var newNotesAreRich = false
     @AppStorage(PreferenceKey.showsFormatBar) private var showsFormatBar = true
+    @AppStorage(PreferenceKey.richFontFamily) private var richFontFamily = EditorStyle.systemMonospaced
+    @AppStorage(PreferenceKey.richFontSize) private var richFontSize = EditorStyle.defaultRichFontSize
 
     /// Goes to the next match of the search in the open note, or else in the
     /// next note of the results, wrapping around.
@@ -57,6 +59,31 @@ struct NoteCommands: Commands {
             editors.reveal(search.query, in: document, forFind: true)
         } else {
             store.selection = ids[next]
+        }
+    }
+
+    private var selectedNote: Note? {
+        store.notes.first { $0.id == store.selection }
+    }
+
+    /// Turns the selected note into one of the other format. The original goes
+    /// to the Trash.
+    private func convertSelectedNote() {
+        guard let note = selectedNote, let document = store.selectedDocument else { return }
+        let view = editors.textView(for: document)
+        if note.format == .richText {
+            let alert = NSAlert()
+            alert.messageText = "Convert “\(note.title)” to plain text?"
+            alert.informativeText = "Fonts, styles, colors and links will be lost. Lists keep their markers as text. The rich note goes to the Trash."
+            alert.addButton(withTitle: "Convert")
+            alert.addButton(withTitle: "Cancel")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            let text = view?.textStorage.map(NoteConversion.plainText(of:)) ?? document.text
+            store.convert(note.id, to: .plainText, contents: Data(text.utf8))
+        } else {
+            let font = EditorStyle(richFontFamily: richFontFamily, richFontSize: richFontSize).richFont
+            let text = view?.string ?? document.text
+            store.convert(note.id, to: .richText, contents: NoteConversion.richData(from: text, font: font))
         }
     }
 
@@ -83,6 +110,10 @@ struct NoteCommands: Commands {
                 store.newNote(format: newNotesAreRich ? .plainText : .richText, focusing: editors)
             }
             .keyboardShortcut("n", modifiers: [.command, .shift])
+            Button(selectedNote?.format == .richText ? "Convert to Plain Note…" : "Convert to Rich Note") {
+                convertSelectedNote()
+            }
+            .disabled(selectedNote == nil || store.selectedDocument?.content != .text)
             Divider()
             Button("Rename") { actions?.rename() }
                 .disabled(actions == nil)

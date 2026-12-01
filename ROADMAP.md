@@ -63,7 +63,8 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
       the RTF is read and written; only worth it if this gets in the way.
 - [x] Rich paste in rich notes (the text view's own); "Paste and Match Style"
       (⌥⇧⌘V)
-- [ ] Convert between plain and rich (warn that formatting will be lost)
+- [x] Convert between plain and rich (File menu; the original goes to the Trash;
+      converting to plain warns that formatting will be lost)
 - [x] Global search over rich note text
 - [x] Icon in the list to tell rich notes from plain ones
 

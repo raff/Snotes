@@ -127,3 +127,66 @@ struct RichFontTests {
         #expect(RichText.missingFonts(in: data).isEmpty)
     }
 }
+
+@MainActor
+struct ConvertNoteTests {
+    private func makeStore(_ folder: TemporaryDirectory) throws -> NoteStore {
+        let store = NoteStore(
+            locator: FolderLocator(homeDirectory: folder.url),
+            defaults: try #require(UserDefaults(suiteName: UUID().uuidString))
+        )
+        store.choose(folder: try folder.directory("notes"))
+        return store
+    }
+
+    @Test func aConvertedNoteReplacesTheOriginalAndKeepsItsStar() throws {
+        let folder = try TemporaryDirectory()
+        try folder.directory("notes")
+        try folder.file("notes/Plan.txt", "hello")
+        try folder.file("notes/Other.txt")
+        let store = try makeStore(folder)
+        store.setFavorite("Plan.txt", true)
+
+        #expect(store.convert("Plan.txt", to: .richText, contents: Data(#"{\rtf1 hello}"#.utf8)))
+
+        #expect(store.notes.map(\.id).sorted() == ["Other.txt", "Plan.rtf"])
+        #expect(store.selection == "Plan.rtf")
+        #expect(store.isFavorite("Plan.rtf"))
+        #expect(!store.isFavorite("Plan.txt"))
+        #expect(!FileManager.default.fileExists(atPath: folder.url.appending(path: "notes/Plan.txt").path))
+    }
+
+    @Test func aNameInUseGetsANumber() throws {
+        let folder = try TemporaryDirectory()
+        try folder.directory("notes")
+        try folder.file("notes/Plan.txt", "a")
+        try folder.file("notes/Plan.rtf", #"{\rtf1 b}"#)
+        let store = try makeStore(folder)
+
+        #expect(store.convert("Plan.txt", to: .richText, contents: Data(#"{\rtf1 a}"#.utf8)))
+
+        #expect(store.notes.map(\.id).sorted() == ["Plan 2.rtf", "Plan.rtf"])
+    }
+
+    @Test func unsavedEditsAreKeptBeforeConverting() throws {
+        let folder = try TemporaryDirectory()
+        try folder.directory("notes")
+        try folder.file("notes/Plan.txt", "old")
+        let store = try makeStore(folder)
+        store.selection = "Plan.txt"
+        let document = try #require(store.selectedDocument)
+        document.textDidChange { "new" }
+
+        #expect(store.convert("Plan.txt", to: .richText, contents: Data("{}".utf8)))
+        #expect(document.isDiscarded)
+    }
+
+    @Test func theSameFormatIsRefused() throws {
+        let folder = try TemporaryDirectory()
+        try folder.directory("notes")
+        try folder.file("notes/Plan.txt", "a")
+        let store = try makeStore(folder)
+
+        #expect(!store.convert("Plan.txt", to: .plainText, contents: Data()))
+    }
+}
