@@ -13,11 +13,14 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 - [ ] Verify between two Macs: eviction, downloads, conflicts and renames
 - [x] Find/replace in note, search all notes
 
-## Next — editor comforts
+## Editor comforts
 
-- [ ] Theme setting: light, dark or follow the system
-- [ ] Status bar (line, column, character and word counts)
-- [ ] Font and tab width settings
+- [x] Theme setting: light, dark or follow the system
+- [x] Status bar (line, column, character and word counts)
+- [x] Font (fixed-width only) and tab width settings
+- [ ] Font list choice for plain notes: fixed-width only (the default) or all
+      fonts, as a checkbox or radio buttons in Settings
+- [ ] Choose the colors of the different panes
 
 ## Search improvements
 

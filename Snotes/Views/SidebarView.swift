@@ -47,6 +47,8 @@ struct SidebarView: View {
             if let id = ids.first {
                 Button("Rename") { rename(id) }
                 Button("Move to Trash") { store.moveToTrash(id) }
+                    // Shown here as a reminder; the File menu's item acts on it.
+                    .keyboardShortcut(.delete)
                 Divider()
                 Button("Show in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting(

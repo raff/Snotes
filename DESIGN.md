@@ -41,17 +41,39 @@ collaborating with other people.
 |---|---|
 | New note | ⌘N or `+`. Selects the note, cursor in editor |
 | Rename | Click the title in the top bar, which is the only title shown. Return in the sidebar, the context menu or File > Rename put the cursor there. Return applies, Esc cancels |
-| Delete | ⌘⌫ with the sidebar focused, the context menu or File > Move to Trash. No confirmation |
+| Delete | ⌘⌫ with the sidebar focused, the context menu (which shows the shortcut) or File > Move to Trash. No confirmation |
 | Find / replace | ⌘F / ⌥⌘F, ⌘G for next |
 | Search all notes | ⇧⌘F focuses the sidebar field. ↑ ↓ move through results, Return goes to the match, Esc clears. A new note also clears it |
 | Show in Finder | Context menu |
 
 - There is no "open" or "closed" state (unlike BBEdit's open-documents list):
   every note in the folder is listed.
+- In light mode the sidebar is tinted grey, with a line a little apart from it
+  before the editor, because the system's two backgrounds are hard to tell
+  apart.
 - Sort by title, using Finder-style numeric order (`Untitled 9` before `Untitled 10`).
 - Editor defaults: monospaced font, soft wrap on, and **smart quotes, smart
   dashes, auto-correct and text replacement off** so snippets are not altered.
 - The app reopens on the last selected note, with cursor and scroll restored.
+
+### Settings
+
+| Setting | Choices | Default |
+|---|---|---|
+| Theme | System, light, dark. Applies to every window | System |
+| Status bar | Shown or hidden, also with View > Show/Hide Status Bar (⌘/) | Shown |
+| Font | System monospaced or an installed fixed-width family | System monospaced |
+| Font size | 9–36 pt | 13 |
+| Tab width | 1–16 widths of a space | 8 |
+
+- Settings are kept per Mac and apply to all notes at once. Font and tab width
+  change only how text is shown, never the file.
+- The plain-text editor offers fixed-width fonts only, so that columns line up.
+  A chosen font that is no longer installed falls back to the system one.
+- The status bar shows the line and column of the cursor (the start of a
+  selection), counting a tab as one column, and the characters and words in the
+  note. Characters include spaces and line breaks. Counting runs in the
+  background, so large notes stay responsive.
 
 ## 3. Technology
 
@@ -174,15 +196,16 @@ SnotesCore/          Swift package, shared with a future iPad app
   Sources/SnotesCore/  Note, NoteName, NoteFolder (listing), FolderLocator, NoteStore,
                        NoteDocument (autosave, conflicts), SaveSchedule,
                        NoteFile (coordinated I/O), TextFileFormat,
-                       NoteSearch, TextSearch, NoteTextCache,
+                       NoteSearch, TextSearch, NoteTextCache, TextStatistics,
                        FolderWatcher, FileSystem, ConflictCopy, ConflictResolver
   Tests/
 Snotes/              Mac app
   App/                 SnotesApp, AppDelegate (save on quit, focus loss, sleep),
-                       NoteCommands (File menu)
-  Editor/              NoteEditor (one NSTextView per note), EditorPool
+                       NoteCommands (menus), Preferences
+  Editor/              NoteEditor (one NSTextView per note), EditorPool,
+                       EditorStatus
   Views/               ContentView, SidebarView, NoteDetailView, TitleField,
-                       EditorView, SearchField, SettingsView
+                       EditorView, StatusBar, SearchField, SettingsView
 scripts/              make-icon.swift (draws the app icon)
 project.yml           XcodeGen project definition
 Makefile              build, test, install

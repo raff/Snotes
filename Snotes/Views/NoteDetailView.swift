@@ -6,6 +6,12 @@ struct NoteDetailView: View {
     @Environment(NoteStore.self) private var store
     let editors: EditorPool
     @Binding var noteToRename: Note.ID?
+    /// How far the pane's content has been moved right, so the title can follow.
+    let leadingInset: CGFloat
+    @AppStorage(PreferenceKey.fontFamily) private var fontFamily = EditorStyle.systemMonospaced
+    @AppStorage(PreferenceKey.fontSize) private var fontSize = EditorStyle.defaultFontSize
+    @AppStorage(PreferenceKey.tabWidth) private var tabWidth = EditorStyle.defaultTabWidth
+    @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
 
     var body: some View {
         if let document = store.selectedDocument {
@@ -16,7 +22,19 @@ struct NoteDetailView: View {
                 NoticeBars(document: document)
                 switch document.content {
                 case .text:
-                    EditorView(editors: editors, document: document, revision: document.revision)
+                    EditorView(
+                        editors: editors,
+                        document: document,
+                        revision: document.revision,
+                        style: EditorStyle(
+                            fontFamily: fontFamily,
+                            fontSize: fontSize,
+                            tabWidth: tabWidth
+                        )
+                    )
+                    if showsStatusBar {
+                        StatusBar(status: editors.status(for: document))
+                    }
                 case .downloading:
                     ProgressView("Downloading from iCloud…")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -42,6 +60,7 @@ struct NoteDetailView: View {
                     done: { editors.focus(document) }
                 )
                 .frame(minWidth: 120, idealWidth: 360, maxWidth: 360)
+                .padding(.leading, leadingInset)
             }
         } else {
             ContentUnavailableView("No Note Selected", systemImage: "doc.text")

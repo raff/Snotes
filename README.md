@@ -17,6 +17,8 @@ had little use between real Macs so far.
 - Find and replace in a note (⌘F, ⌥⌘F) and search across all notes (⇧⌘F)
 - One file per note in `iCloud Drive/Snotes`, or a folder you choose in Settings
 - Any file extension; only `.txt` is hidden in the note list
+- Light, dark or system theme; choice of fixed-width font, size and tab width
+- Status bar with line, column, character and word counts (⌘/)
 - Text is never altered behind your back: no smart quotes, smart dashes or
   auto-correction
 - Changes from other Macs or programs appear while the app is open

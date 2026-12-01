@@ -22,6 +22,7 @@ struct NoteCommands: Commands {
     let search: NoteSearch
     let editors: EditorPool
     @FocusedValue(\.noteActions) private var actions
+    @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -37,6 +38,12 @@ struct NoteCommands: Commands {
             Button("Move to Trash") { actions?.moveToTrash() }
                 .keyboardShortcut(.delete)
                 .disabled(actions == nil)
+        }
+        CommandGroup(before: .toolbar) {
+            Button(showsStatusBar ? "Hide Status Bar" : "Show Status Bar") {
+                showsStatusBar.toggle()
+            }
+            .keyboardShortcut("/")
         }
         CommandGroup(after: .textEditing) {
             Button("Search All Notes") {

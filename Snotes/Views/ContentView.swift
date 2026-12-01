@@ -5,6 +5,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(NoteStore.self) private var store
     @Environment(NoteSearch.self) private var search
+    @Environment(\.colorScheme) private var colorScheme
     let editors: EditorPool
     @State private var noteToRename: Note.ID?
     @State private var columns = NavigationSplitViewVisibility.automatic
@@ -34,6 +35,12 @@ struct ContentView: View {
             }
     }
 
+    /// The space between the sidebar and the line next to it, in light mode with
+    /// the sidebar showing; otherwise there is no line.
+    private var separatorInset: CGFloat {
+        colorScheme == .light && columns != .detailOnly ? 6 : 0
+    }
+
     @ViewBuilder private var content: some View {
         switch store.state {
         case .loading:
@@ -46,6 +53,8 @@ struct ContentView: View {
                     wantsSearchFocus: $wantsSearchFocus
                 )
                     .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 400)
+                    .scrollContentBackground(.hidden)
+                    .background { Color.sidebarTint.ignoresSafeArea() }
                     .toolbar {
                         Button("New Note", systemImage: "plus") {
                             search.query = ""
@@ -54,7 +63,26 @@ struct ContentView: View {
                         .help("New Note (⌘N)")
                     }
             } detail: {
-                NoteDetailView(editors: editors, noteToRename: $noteToRename)
+                NoteDetailView(
+                    editors: editors,
+                    noteToRename: $noteToRename,
+                    leadingInset: separatorInset
+                )
+                    .padding(.leading, separatorInset)
+                    .overlay(alignment: .leading) {
+                        if separatorInset > 0 {
+                            // Only vertically: the pane can reach under the sidebar.
+                            Color.paneSeparator
+                                .frame(width: 1)
+                                .padding(.leading, separatorInset)
+                                .ignoresSafeArea(edges: .vertical)
+                        }
+                    }
+                    .background {
+                        Color(nsColor: .textBackgroundColor)
+                            .opacity(separatorInset > 0 ? 1 : 0)
+                            .ignoresSafeArea(edges: .vertical)
+                    }
             }
         case .missingFolder(let url):
             FolderProblemView(
@@ -69,6 +97,23 @@ struct ContentView: View {
             )
         case .failed(let reason):
             FolderProblemView(title: "Cannot Open Notes Folder", message: reason)
+        }
+    }
+}
+
+private extension Color {
+    /// Sets the note list apart from the editor in light mode, where both are
+    /// nearly white. Much darker would hide the grey selection of an unfocused
+    /// list. Dark mode is left to the system.
+    static let sidebarTint = Color(nsColor: .light(NSColor(white: 0.93, alpha: 1)))
+    static let paneSeparator = Color(nsColor: .light(NSColor(white: 0.68, alpha: 1)))
+}
+
+private extension NSColor {
+    /// `color` in light appearances, and nothing in dark ones.
+    static func light(_ color: NSColor) -> NSColor {
+        NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? .clear : color
         }
     }
 }

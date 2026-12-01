@@ -16,11 +16,18 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
     let textView: NSTextView
     private let undo = UndoManager()
     private var loadedRevision: Int?
+    private var style: EditorStyle
+    private let status: EditorStatus
+    private var isPositionUpdatePending = false
+    private var areCountsStale = false
+    private var countTask: Task<Void, Never>?
     /// True from creation with a saved position until it has been restored.
     var isAwaitingRestore = false
 
-    init(document: NoteDocument) {
+    init(document: NoteDocument, style: EditorStyle, status: EditorStatus) {
         self.document = document
+        self.style = style
+        self.status = status
         scrollView = NSTextView.scrollableTextView()
         textView = scrollView.documentView as! NSTextView
         super.init()
@@ -35,9 +42,18 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         let isReload = loadedRevision != nil
         loadedRevision = document.revision
         textView.string = document.text
+        applyStyle()
+        updateCounts()
         // Earlier undo steps refer to text that is gone.
         undo.removeAllActions()
         select(isReload ? selected : NSRange(location: 0, length: 0))
+        updatePosition()
+    }
+
+    func use(_ style: EditorStyle) {
+        guard self.style != style else { return }
+        self.style = style
+        applyStyle()
     }
 
     var position: Position {
@@ -81,6 +97,12 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
 
     func textDidChange(_ notification: Notification) {
         document.textDidChange { [textView] in textView.string }
+        updateCounts()
+        updatePosition()
+    }
+
+    func textViewDidChangeSelection(_ notification: Notification) {
+        updatePosition()
     }
 
     func undoManager(for view: NSTextView) -> UndoManager? {
@@ -96,6 +118,48 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         ))
     }
 
+    /// Attributes are set directly, which neither counts as an edit nor can be
+    /// undone.
+    private func applyStyle() {
+        let attributes = style.textAttributes
+        textView.defaultParagraphStyle = attributes[.paragraphStyle] as? NSParagraphStyle
+        textView.typingAttributes = attributes
+        if let storage = textView.textStorage {
+            storage.setAttributes(attributes, range: NSRange(location: 0, length: storage.length))
+        }
+    }
+
+    /// Updates the status later, as this can be called during a view update.
+    private func updatePosition() {
+        guard !isPositionUpdatePending else { return }
+        isPositionUpdatePending = true
+        DispatchQueue.main.async { [self] in
+            isPositionUpdatePending = false
+            guard let storage = textView.textStorage else { return }
+            status.position = TextPosition(
+                at: textView.selectedRange().location,
+                in: storage.mutableString
+            )
+        }
+    }
+
+    /// Counts in the background, at intervals while typing continues.
+    private func updateCounts() {
+        areCountsStale = true
+        guard countTask == nil else { return }
+        countTask = Task { [weak self] in
+            while let self, areCountsStale {
+                if status.counts != nil {
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+                areCountsStale = false
+                let text = textView.string
+                status.counts = await Task.detached { TextCounts(of: text) }.value
+            }
+            self?.countTask = nil
+        }
+    }
+
     private func configure() {
         textView.delegate = self
         textView.allowsUndo = true
@@ -103,7 +167,6 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         textView.isIncrementalSearchingEnabled = true
         textView.isRichText = false
         textView.importsGraphics = false
-        textView.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
         textView.textContainerInset = NSSize(width: 4, height: 8)
         // Nothing may change what was typed or pasted: snippets must stay exact.
         textView.isAutomaticQuoteSubstitutionEnabled = false

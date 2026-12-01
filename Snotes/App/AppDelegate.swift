@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) lazy var search = NoteSearch(store: store)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppTheme.saved.apply()
         let center = NotificationCenter.default
         for name in [NSApplication.didResignActiveNotification, NSWindow.didResignKeyNotification] {
             center.addObserver(self, selector: #selector(saveNow), name: name, object: nil)

@@ -8,6 +8,7 @@ final class EditorPool {
     private static let defaultsKey = "editorPositions"
 
     private var editors: [ObjectIdentifier: NoteEditor] = [:]
+    private var statuses: [ObjectIdentifier: (document: NoteDocument, status: EditorStatus)] = [:]
     private var documentToFocus: NoteDocument?
     private var pendingReveal: (document: NoteDocument, query: String, forFind: Bool)?
     private let defaults: UserDefaults
@@ -48,13 +49,25 @@ final class EditorPool {
         window?.makeFirstResponder(view?.window == nil ? nil : view)
     }
 
+    /// The status of this note's editor, which may not have been created yet.
+    func status(for document: NoteDocument) -> EditorStatus {
+        let key = ObjectIdentifier(document)
+        if let entry = statuses[key] { return entry.status }
+        let status = EditorStatus()
+        statuses[key] = (document, status)
+        return status
+    }
+
     /// Makes the editor for `document` the only content of `container`.
-    func show(_ document: NoteDocument, in container: NSView) {
+    func show(_ document: NoteDocument, in container: NSView, style: EditorStyle) {
         editors = editors.filter { !$0.value.document.isDiscarded }
+        statuses = statuses.filter { !$0.value.document.isDiscarded }
         let key = ObjectIdentifier(document)
         let existing = editors[key]
-        let editor = existing ?? NoteEditor(document: document)
+        let editor = existing
+            ?? NoteEditor(document: document, style: style, status: status(for: document))
         editors[key] = editor
+        editor.use(style)
         editor.reloadIfNeeded()
 
         if editor.scrollView.superview !== container {
