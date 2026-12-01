@@ -370,6 +370,8 @@ extension NSTextView {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !trimmed.contains(where: \.isWhitespace) else { return nil }
         if let url = URL(string: trimmed), url.scheme != nil { return url }
+        // "name@example.com" is an e-mail address, not a web page.
+        if trimmed.contains("@"), !trimmed.contains("/") { return URL(string: "mailto:" + trimmed) }
         return URL(string: "https://" + trimmed)
     }
 
@@ -380,7 +382,11 @@ extension NSTextView {
         alert.messageText = "Add Link"
         alert.informativeText = "Web address or other link:"
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
-        field.stringValue = linkAtSelection?.url.absoluteString ?? Self.addressOnPasteboard ?? ""
+        field.placeholderString = "https://example.com"
+        // An existing link, or selected text that is itself an address.
+        let selected = selectedRange().length > 0
+            ? (string as NSString).substring(with: selectedRange()) : ""
+        field.stringValue = linkAtSelection?.url.absoluteString ?? Self.addressLike(selected) ?? ""
         alert.accessoryView = field
         alert.addButton(withTitle: "Add")
         alert.addButton(withTitle: "Cancel")
@@ -391,12 +397,17 @@ extension NSTextView {
         setLink(url)
     }
 
-    private static var addressOnPasteboard: String? {
-        guard let text = NSPasteboard.general.string(forType: .string),
-              let url = linkURL(from: text), url.scheme?.hasPrefix("http") == true,
-              text.contains(".")
+    /// `text` if it is, as a whole, a web address, e-mail address or other link.
+    private static func addressLike(_ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue),
+              let match = detector.firstMatch(
+                  in: trimmed, range: NSRange(location: 0, length: (trimmed as NSString).length)
+              ),
+              match.range.length == (trimmed as NSString).length
         else { return nil }
-        return text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed
     }
 
     func openLinkAtSelection() {
