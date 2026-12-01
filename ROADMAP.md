@@ -7,9 +7,10 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 - [x] Skeleton app, iCloud Drive folder, note list
 - [x] Editor, new note, autosave, save on quit, conflict copy on save
 - [x] Rename, delete to Trash
-- [ ] Live external changes: update while the app is in front, iCloud conflict
+- [x] Live external changes: update while the app is in front, iCloud conflict
       versions, follow renames
-- [ ] Load evicted iCloud files without blocking the window
+- [x] Load evicted iCloud files without blocking the window
+- [ ] Verify between two Macs: eviction, downloads, conflicts and renames
 - [x] Find/replace in note, search all notes
 
 ## Search improvements
@@ -39,6 +40,7 @@ lossy. Test with real Word documents before promising any of those.
 - [ ] Status bar (line, column, character and word counts)
 - [ ] Soft wrap toggle, current line highlight
 - [ ] Font and tab width settings
+- [ ] Theme setting: light, dark or follow the system
 - [ ] Sidebar sort options (title, modified, created), pinned notes
 
 ## v4 — Markdown

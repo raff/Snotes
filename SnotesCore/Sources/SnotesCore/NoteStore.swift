@@ -25,8 +25,10 @@ public final class NoteStore {
     public var selection: Note.ID? {
         didSet {
             guard selection != oldValue else { return }
-            selectedDocument?.save()
             if let selection { defaults.set(selection, forKey: Self.selectionDefaultsKey) }
+            // The same note under a new name needs nothing else.
+            guard !isFollowingRename else { return }
+            selectedDocument?.save()
             showSelectedDocument()
         }
     }
@@ -34,22 +36,57 @@ public final class NoteStore {
     /// Open notes by file path. A document with unsaved changes stays here,
     /// even after a change of folder, until it has been saved.
     @ObservationIgnored private var documents: [String: NoteDocument] = [:]
+    @ObservationIgnored private var isFollowingRename = false
+    @ObservationIgnored private var watcher: FolderWatcher?
+    @ObservationIgnored private var watchedFolder: URL?
+    /// Paths reported as changed since the last sync.
+    @ObservationIgnored private var changedPaths: Set<String> = []
+    @ObservationIgnored private(set) var scheduledSync: Task<Void, Never>?
+    @ObservationIgnored private(set) var conflictCheck: Task<Void, Never>?
     private let locator: FolderLocator
     private let defaults: UserDefaults
     private let saveSchedule: SaveSchedule
     private let trash: (URL) throws -> Void
+    private let watchesFolder: Bool
+    private let fileSystem: FileSystem
+    private let resolver: ConflictResolver
 
-    public init(
+    /// - Parameter watchesFolder: follow changes to the folder as they happen.
+    public convenience init(
         locator: FolderLocator = FolderLocator(),
         defaults: UserDefaults = .standard,
         saveSchedule: SaveSchedule = SaveSchedule(),
+        watchesFolder: Bool = false,
         trash: @escaping (URL) throws -> Void = {
             try FileManager.default.trashItem(at: $0, resultingItemURL: nil)
         }
     ) {
+        self.init(
+            locator: locator,
+            defaults: defaults,
+            saveSchedule: saveSchedule,
+            watchesFolder: watchesFolder,
+            fileSystem: .live,
+            resolver: ConflictResolver(),
+            trash: trash
+        )
+    }
+
+    init(
+        locator: FolderLocator,
+        defaults: UserDefaults,
+        saveSchedule: SaveSchedule = SaveSchedule(),
+        watchesFolder: Bool = false,
+        fileSystem: FileSystem = .live,
+        resolver: ConflictResolver = ConflictResolver(),
+        trash: @escaping (URL) throws -> Void = { _ in }
+    ) {
         self.locator = locator
         self.defaults = defaults
         self.saveSchedule = saveSchedule
+        self.watchesFolder = watchesFolder
+        self.fileSystem = fileSystem
+        self.resolver = resolver
         self.trash = trash
     }
 
@@ -97,11 +134,48 @@ public final class NoteStore {
 
     /// Saves, then re-reads the current folder, or retries finding it.
     public func refresh() {
-        saveAll()
-        if case .ready(let url) = state {
-            load(url)
-        } else {
+        guard case .ready(let folder) = state else {
+            saveAll()
             open()
+            return
+        }
+        syncWithDisk()
+        saveAll()
+        checkForConflicts(in: notes.map(\.url), folder: folder)
+    }
+
+    /// Takes in changes made to the folder by iCloud or other programs:
+    /// renames, new and deleted files, new contents and conflicts.
+    func syncWithDisk() {
+        guard case .ready(let folder) = state else { return }
+        guard FolderLocator.isDirectory(folder),
+              let names = try? FileManager.default.contentsOfDirectory(
+                  atPath: folder.path(percentEncoded: false))
+        else {
+            load(folder)
+            return
+        }
+        // Renames first, so that saving does not bring back an old name.
+        for document in Array(documents.values) where isInFolder(document, folder) {
+            document.followRename(among: names)
+        }
+        for document in Array(documents.values) {
+            // Other clean notes are re-read when next selected.
+            if document.isDirty || document === selectedDocument {
+                document.syncWithDisk()
+            }
+        }
+        guard let listed = try? NoteFolder.notes(in: folder) else {
+            load(folder)
+            return
+        }
+        if notes != listed { notes = listed }
+        discardDocuments { fileSystem.status($0.url) == nil }
+
+        if let selection, !notes.contains(where: { $0.id == selection }) {
+            self.selection = nil
+        } else if selectedDocument?.isDiscarded ?? (selection != nil) {
+            showSelectedDocument()
         }
     }
 
@@ -255,7 +329,8 @@ public final class NoteStore {
             return
         }
         state = .ready(folder)
-        discardDocuments { !FileManager.default.fileExists(atPath: $0.url.path(percentEncoded: false)) }
+        watch(folder)
+        discardDocuments { fileSystem.status($0.url) == nil }
 
         let names = Set(notes.map(\.id))
         if let selection, names.contains(selection) {
@@ -266,14 +341,105 @@ public final class NoteStore {
         } else {
             selection = nil
         }
+        checkForConflicts(in: notes.map(\.url), folder: folder)
+    }
+
+    private func watch(_ folder: URL) {
+        guard watchesFolder, watchedFolder != folder else { return }
+        watcher?.stop()
+        watchedFolder = folder
+        changedPaths = []
+        watcher = FolderWatcher(folder: folder) { [weak self] url in
+            let path = url.path(percentEncoded: false)
+            Task { @MainActor in self?.folderChanged(path) }
+        }
+    }
+
+    func stopWatching() {
+        watcher?.stop()
+        watcher = nil
+        watchedFolder = nil
+        scheduledSync?.cancel()
+        scheduledSync = nil
+    }
+
+    /// Collects a burst of change reports into one sync.
+    private func folderChanged(_ path: String) {
+        changedPaths.insert(path)
+        guard scheduledSync == nil else { return }
+        scheduledSync = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(250))
+            self?.syncAfterChanges()
+        }
+    }
+
+    private func syncAfterChanges() {
+        scheduledSync = nil
+        let names = Set(changedPaths.map { URL(filePath: $0).lastPathComponent })
+        changedPaths = []
+        // A folder that was missing may be back.
+        guard case .ready(let folder) = state else {
+            open()
+            return
+        }
+        syncWithDisk()
+        checkForConflicts(
+            in: notes.filter { names.contains($0.id) }.map(\.url),
+            folder: folder
+        )
+    }
+
+    /// Saves any iCloud conflict versions of these files as notes.
+    private func checkForConflicts(in urls: [URL], folder: URL) {
+        guard !urls.isEmpty else { return }
+        let previous = conflictCheck
+        conflictCheck = Task { [weak self, resolver] in
+            await previous?.value
+            let copies = await resolver.resolve(urls)
+            if !copies.isEmpty { self?.report(copies) }
+        }
+    }
+
+    private func report(_ copies: [ConflictResolver.Copy]) {
+        for copy in copies {
+            documents[key(copy.original)]?.conflict = NoteDocument.ConflictNotice(
+                copyName: copy.copy.lastPathComponent,
+                origin: .iCloud
+            )
+        }
+        relist()
+    }
+
+    private func documentMoved(_ document: NoteDocument, from old: URL) {
+        let oldKey = key(old), newKey = key(document.url)
+        if let other = documents[newKey], other !== document {
+            if other.save() {
+                other.discard()
+            } else {
+                // Keep trying to save it; its text must not be dropped.
+                documents[newKey + "\u{0}\(UUID().uuidString)"] = other
+            }
+        }
+        documents[oldKey] = nil
+        documents[newKey] = document
+        relist()
+        if selectedDocument === document {
+            isFollowingRename = true
+            selection = document.url.lastPathComponent
+            isFollowingRename = false
+        }
+    }
+
+    private func isInFolder(_ document: NoteDocument, _ folder: URL) -> Bool {
+        key(document.url.deletingLastPathComponent()) == key(folder)
     }
 
     /// Re-lists the folder without touching open notes.
     private func relist() {
         guard case .ready(let folder) = state,
-              let notes = try? NoteFolder.notes(in: folder)
+              let listed = try? NoteFolder.notes(in: folder)
         else { return }
-        self.notes = notes
+        if notes != listed { notes = listed }
     }
 
     private func showSelectedDocument() {
@@ -290,7 +456,9 @@ public final class NoteStore {
             let document = NoteDocument(
                 url: url,
                 schedule: saveSchedule,
-                didCreateFile: { [weak self] in self?.relist() }
+                fileSystem: fileSystem,
+                didCreateFile: { [weak self] in self?.relist() },
+                didFollowRename: { [weak self] in self?.documentMoved($0, from: $1) }
             )
             documents[key] = document
             selectedDocument = document

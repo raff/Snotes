@@ -11,8 +11,23 @@ import Observation
 public final class NoteDocument {
     public enum Content: Equatable {
         case text
+        /// Waiting for the file to arrive from iCloud.
+        case downloading
         /// The file cannot be edited, and is never written.
         case unavailable(String)
+    }
+
+    /// A conflict copy the user should be told about.
+    public struct ConflictNotice: Equatable, Sendable {
+        public enum Origin: Sendable {
+            /// The copy holds the text typed here.
+            case thisMac
+            /// The copy holds a version iCloud could not reconcile.
+            case iCloud
+        }
+
+        public let copyName: String
+        public let origin: Origin
     }
 
     /// Larger files are not opened in the editor.
@@ -24,7 +39,7 @@ public final class NoteDocument {
     public private(set) var revision = 0
     public private(set) var saveError: String?
     /// Set when a conflict copy was made, until the user dismisses the notice.
-    public var conflictCopyName: String?
+    public var conflict: ConflictNotice?
 
     /// True once the store has dropped this document.
     @ObservationIgnored public private(set) var isDiscarded = false
@@ -33,23 +48,33 @@ public final class NoteDocument {
     @ObservationIgnored private var pendingText: (() -> String)?
     @ObservationIgnored private var cleanText = ""
     @ObservationIgnored private var diskData: Data?
+    /// The file as it was when last read or written.
+    @ObservationIgnored private var status: FileStatus?
     @ObservationIgnored private var format = TextFileFormat()
     @ObservationIgnored private var schedule: SaveSchedule
     @ObservationIgnored private var timer: Task<Void, Never>?
+    @ObservationIgnored private(set) var download: Task<Void, Never>?
+    @ObservationIgnored private let fileSystem: FileSystem
     @ObservationIgnored private let now: () -> Date
     /// Called when saving creates a file that may not be listed yet.
     @ObservationIgnored private let didCreateFile: () -> Void
+    /// Called with the old URL after following a rename made elsewhere.
+    @ObservationIgnored private let didFollowRename: (NoteDocument, URL) -> Void
 
     init(
         url: URL,
         schedule: SaveSchedule = SaveSchedule(),
+        fileSystem: FileSystem = .live,
         now: @escaping () -> Date = Date.init,
-        didCreateFile: @escaping () -> Void = {}
+        didCreateFile: @escaping () -> Void = {},
+        didFollowRename: @escaping (NoteDocument, URL) -> Void = { _, _ in }
     ) {
         self.url = url
         self.schedule = schedule
+        self.fileSystem = fileSystem
         self.now = now
         self.didCreateFile = didCreateFile
+        self.didFollowRename = didFollowRename
         reloadIfClean()
     }
 
@@ -65,13 +90,20 @@ public final class NoteDocument {
     }
 
     /// Saves unsaved changes now. Returns false if they are still unsaved.
+    ///
+    /// Never waits for a download, so it is safe to call while quitting.
     @discardableResult
     public func save() -> Bool {
         guard let pendingText else { return true }
         timer?.cancel()
+        followRename()
         let text = pendingText()
         let data = format.encode(text)
         do {
+            if let current = fileSystem.status(url), !current.isDownloaded {
+                try saveWhileEvicted(text, data, over: current)
+                return true
+            }
             var wasMissing = false
             let otherVersion: Data? = try NoteFile.update(url) { target in
                 let current = try NoteFile.contentsIfPresent(target)
@@ -85,16 +117,17 @@ public final class NoteDocument {
                 return nil
             }
             if let otherVersion {
-                conflictCopyName = try writeConflictCopy(data).lastPathComponent
+                try keepAsConflictCopy(data)
                 self.pendingText = nil
+                status = fileSystem.status(url)
                 apply(otherVersion)
             } else {
                 diskData = data
+                status = fileSystem.status(url)
                 cleanText = text
                 self.pendingText = nil
             }
-            saveError = nil
-            schedule.reset()
+            saveSucceeded()
             if wasMissing || otherVersion != nil { didCreateFile() }
             return true
         } catch {
@@ -104,16 +137,86 @@ public final class NoteDocument {
         }
     }
 
-    /// Picks up changes made elsewhere. Does nothing if there are unsaved edits.
-    public func reloadIfClean() {
-        guard pendingText == nil else { return }
-        do {
-            let size = try url.resourceValuesWithoutCache(forKeys: [.fileSizeKey]).fileSize ?? 0
-            guard size <= Self.sizeLimit else {
-                makeUnavailable("The file is too large to edit.")
+    /// Saves when the file's contents are in iCloud only, so cannot be
+    /// compared with what was last read.
+    private func saveWhileEvicted(_ text: String, _ data: Data, over current: FileStatus) throws {
+        if status.map(current.hasSameContents) ?? false {
+            // Only evicted since it was read.
+            try NoteFile.replace(url, with: data)
+            diskData = data
+            status = fileSystem.status(url)
+            cleanText = text
+            pendingText = nil
+            saveSucceeded()
+        } else {
+            // A newer version is waiting in iCloud, so leave it alone.
+            try keepAsConflictCopy(data)
+            pendingText = nil
+            saveSucceeded()
+            reloadIfClean()
+            didCreateFile()
+        }
+    }
+
+    /// Brings the document up to date after changes in the folder.
+    func syncWithDisk() {
+        followRename()
+        if isDirty {
+            // Save at once if the file changed, so that a conflict shows now.
+            // Otherwise the edits wait for their usual time.
+            let current = fileSystem.status(url)
+            if current == nil || current != status { save() }
+        } else {
+            reloadIfClean()
+        }
+    }
+
+    /// If the file was renamed in its folder, continues with the new name.
+    ///
+    /// - Parameter names: the folder's filenames, if already listed.
+    func followRename(among names: [String]? = nil) {
+        guard let status else { return }
+        let folder = url.deletingLastPathComponent()
+        let name = url.lastPathComponent
+        // Compare names exactly: a change of case alone is also a rename.
+        guard let names = names ?? (try? FileManager.default.contentsOfDirectory(
+                  atPath: folder.path(percentEncoded: false))),
+              !names.contains(name)
+        else { return }
+        for candidate in names where !candidate.hasPrefix(".") {
+            let destination = folder.appending(path: candidate)
+            if let found = fileSystem.status(destination), found.isSameFile(as: status) {
+                let old = url
+                didMove(to: destination)
+                didFollowRename(self, old)
                 return
             }
+        }
+    }
+
+    /// Picks up changes made elsewhere. Does nothing if there are unsaved edits.
+    /// A file that is only in iCloud is fetched in the background.
+    public func reloadIfClean() {
+        guard pendingText == nil, !isDiscarded else { return }
+        guard let current = fileSystem.status(url) else {
+            makeUnavailable("The file is missing.")
+            return
+        }
+        guard current.size <= Self.sizeLimit else {
+            makeUnavailable("The file is too large to edit.")
+            return
+        }
+        guard current.isDownloaded else {
+            // Eviction alone does not change a file already read.
+            if diskData == nil || !(status.map(current.hasSameContents) ?? false) {
+                startDownload()
+            }
+            return
+        }
+        cancelDownload()
+        do {
             let data = try NoteFile.read(url)
+            status = fileSystem.status(url)
             if data != diskData { apply(data) }
         } catch {
             makeUnavailable(error.localizedDescription)
@@ -123,11 +226,58 @@ public final class NoteDocument {
     /// Follows a rename of the file.
     func didMove(to url: URL) {
         self.url = url
+        if download != nil {
+            cancelDownload()
+            startDownload()
+        }
     }
 
     func discard() {
         timer?.cancel()
+        cancelDownload()
         isDiscarded = true
+    }
+
+    private func startDownload() {
+        // Remember which file this is, so that a rename can still be followed.
+        status = fileSystem.status(url)
+        guard download == nil else { return }
+        diskData = nil
+        cleanText = ""
+        setContent(.downloading)
+        let url = url
+        download = Task { [weak self, fileSystem] in
+            let result: Result<Data, any Error>
+            do {
+                result = .success(try await fileSystem.download(url))
+            } catch {
+                result = .failure(error)
+            }
+            guard let self, !Task.isCancelled else { return }
+            self.download = nil
+            switch result {
+            case .success(let data):
+                self.status = fileSystem.status(url)
+                self.apply(data)
+            case .failure(let error):
+                self.makeUnavailable("Could not download it. \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func cancelDownload() {
+        download?.cancel()
+        download = nil
+    }
+
+    private func saveSucceeded() {
+        saveError = nil
+        schedule.reset()
+    }
+
+    private func keepAsConflictCopy(_ data: Data) throws {
+        let copy = try ConflictCopy.write(data, of: url, date: now())
+        conflict = ConflictNotice(copyName: copy.lastPathComponent, origin: .thisMac)
     }
 
     private func apply(_ data: Data) {
@@ -144,31 +294,16 @@ public final class NoteDocument {
     }
 
     private func makeUnavailable(_ reason: String) {
+        cancelDownload()
         diskData = nil
         cleanText = ""
-        if content != .unavailable(reason) {
-            content = .unavailable(reason)
-            revision += 1
-        }
+        setContent(.unavailable(reason))
     }
 
-    private func writeConflictCopy(_ data: Data) throws -> URL {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd HHmm"
-        let name = url.lastPathComponent as NSString
-        let base = "\(name.deletingPathExtension) (conflict \(formatter.string(from: now())))"
-        let suffix = name.pathExtension.isEmpty ? "" : ".\(name.pathExtension)"
-        var number = 1
-        while true {
-            let candidate = url.deletingLastPathComponent()
-                .appending(path: (number == 1 ? base : "\(base) \(number)") + suffix)
-            do {
-                try NoteFile.create(candidate, containing: data)
-                return candidate
-            } catch CocoaError.fileWriteFileExists where number < 100 {
-                number += 1
-            }
+    private func setContent(_ new: Content) {
+        if content != new {
+            content = new
+            revision += 1
         }
     }
 
@@ -178,13 +313,5 @@ public final class NoteDocument {
             try? await Task.sleep(until: deadline, clock: .continuous)
             if !Task.isCancelled { self?.save() }
         }
-    }
-}
-
-private extension URL {
-    func resourceValuesWithoutCache(forKeys keys: Set<URLResourceKey>) throws -> URLResourceValues {
-        var url = self
-        url.removeAllCachedResourceValues()
-        return try url.resourceValues(forKeys: keys)
     }
 }

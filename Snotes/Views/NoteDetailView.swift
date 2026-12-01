@@ -17,12 +17,16 @@ struct NoteDetailView: View {
                 switch document.content {
                 case .text:
                     EditorView(editors: editors, document: document, revision: document.revision)
+                case .downloading:
+                    ProgressView("Downloading from iCloud…")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .unavailable(let reason):
                     ContentUnavailableView {
                         Label("Cannot Edit This File", systemImage: "doc.questionmark")
                     } description: {
                         Text(reason)
                     } actions: {
+                        Button("Try Again") { document.reloadIfClean() }
                         Button("Show in Finder") {
                             NSWorkspace.shared.activateFileViewerSelecting([document.url])
                         }
@@ -80,13 +84,19 @@ private struct NoticeBars: View {
                 Button("Save Now") { document.save() }
             }
         }
-        if let copy = document.conflictCopyName {
-            bar(
-                "This note changed elsewhere. Your version was saved as “\(copy)”.",
-                color: .yellow
-            ) {
-                Button("OK") { document.conflictCopyName = nil }
+        if let conflict = document.conflict {
+            bar(message(for: conflict), color: .yellow) {
+                Button("OK") { document.conflict = nil }
             }
+        }
+    }
+
+    private func message(for conflict: NoteDocument.ConflictNotice) -> String {
+        switch conflict.origin {
+        case .thisMac:
+            "This note changed elsewhere. Your version was saved as “\(conflict.copyName)”."
+        case .iCloud:
+            "iCloud had two versions of this note. The other was saved as “\(conflict.copyName)”."
         }
     }
 

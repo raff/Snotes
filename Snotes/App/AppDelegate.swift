@@ -4,7 +4,7 @@ import SnotesCore
 /// Owns the app's state and saves it whenever the app may be about to lose it.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let store = NoteStore()
+    let store = NoteStore(watchesFolder: true)
     let editors = EditorPool()
     private(set) lazy var search = NoteSearch(store: store)
 

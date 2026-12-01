@@ -4,8 +4,9 @@ A small notes and snippets app for macOS: a list of notes on the left, a
 plain-text editor on the right, and no Save dialogs. Notes are ordinary files in
 iCloud Drive.
 
-**Status: early development.** You can create, edit, search, rename and delete
-notes. Live updates from iCloud are not built yet.
+**Status: early development.** The first version's features are in place: create,
+edit, search, rename and delete notes, and follow changes from iCloud. It has
+had little use between real Macs so far.
 
 ## Features
 
@@ -18,10 +19,11 @@ notes. Live updates from iCloud are not built yet.
 - Any file extension; only `.txt` is hidden in the note list
 - Text is never altered behind your back: no smart quotes, smart dashes or
   auto-correction
-- If a file changes elsewhere while you have unsaved edits, your version is kept
-  as a separate conflict copy
+- Changes from other Macs or programs appear while the app is open
+- Nothing is overwritten: if a note changes in two places, both versions are
+  kept, one as a conflict copy
 
-Planned next: live updates from iCloud. Rich text, Markdown preview and an iPad app come later. See
+Rich text, Markdown preview and an iPad app are planned. See
 the [roadmap](ROADMAP.md) and the [design notes](DESIGN.md).
 
 ## Requirements

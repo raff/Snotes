@@ -16,6 +16,21 @@ enum NoteFile {
         try update(url) { try data.write(to: $0, options: .withoutOverwriting) }
     }
 
+    /// Replaces a file without reading it, so that an evicted file is not
+    /// downloaded first.
+    static func replace(_ url: URL, with data: Data) throws {
+        var coordinationError: NSError?
+        var result: Result<Void, any Error>?
+        NSFileCoordinator().coordinate(
+            writingItemAt: url,
+            options: .forReplacing,
+            error: &coordinationError
+        ) { url in
+            result = Result { try data.write(to: url, options: .atomic) }
+        }
+        try unwrap(result, coordinationError)
+    }
+
     /// Gives `body` exclusive access to read and then replace a file.
     static func update<T>(_ url: URL, _ body: (URL) throws -> T) throws -> T {
         var coordinationError: NSError?

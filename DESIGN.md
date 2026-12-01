@@ -3,7 +3,7 @@
 A macOS notes/snippets app: list of notes on the left, editor on the right.
 No Save dialogs. Notes are ordinary files in iCloud Drive.
 
-Status: **agreed; implementation in progress** (see the checklist in the roadmap). Later features are tracked in [ROADMAP.md](ROADMAP.md).
+Status: **v1 implemented** (see the checklist in the roadmap). Later features are tracked in [ROADMAP.md](ROADMAP.md).
 
 ## 1. Scope
 
@@ -130,19 +130,26 @@ This is the part that must not lose data.
 **How to save:** atomic write inside an `NSFileCoordinator` block. If a write
 fails, keep the text in memory, show a warning, retry, and ask before quitting.
 
-**External changes** (iCloud, another editor), detected with `NSFilePresenter`
-and re-checked immediately before each write:
+**External changes** (iCloud, another editor) are reported by an
+`NSFilePresenter`, which hears coordinated writers such as iCloud, and by an
+FSEvents stream, which also catches programs that do not coordinate. Reports are
+gathered for a quarter second and then handled by one routine that compares the
+open notes with the folder. It also runs when the app becomes active, and every
+save re-checks the file immediately before writing.
 
 | Situation | Result |
 |---|---|
 | File changed, no unsaved edits | Reload, keeping cursor position if possible |
 | File changed, unsaved edits | Write local text to `Name (conflict YYYY-MM-DD HHmm).ext`, keeping the extension; load the disk version |
-| iCloud reports conflict versions | Save each as a separate conflict note, then mark resolved |
+| iCloud reports conflict versions | Save each distinct one as a conflict note, then mark it resolved. One that cannot be read stays unresolved |
 | File deleted, unsaved edits | Re-create it |
 | File deleted, no unsaved edits | Remove from list |
-| File renamed | Follow the rename |
+| File renamed in the folder | Follow it, recognised by file identity, including unsaved edits |
+| File evicted from this Mac | Open it in the background, showing "Downloading from iCloud…" |
+| Newer version not yet downloaded, unsaved edits | Write local text to a conflict copy without waiting; leave the original alone |
 
-Nothing is merged automatically and nothing is discarded.
+Nothing is merged automatically and nothing is discarded. Saving never waits for
+a download, so quitting does not either.
 
 ## 6. Search
 
@@ -167,8 +174,8 @@ SnotesCore/          Swift package, shared with a future iPad app
   Sources/SnotesCore/  Note, NoteName, NoteFolder (listing), FolderLocator, NoteStore,
                        NoteDocument (autosave, conflicts), SaveSchedule,
                        NoteFile (coordinated I/O), TextFileFormat,
-                       NoteSearch, TextSearch, NoteTextCache;
-                       later FolderWatcher
+                       NoteSearch, TextSearch, NoteTextCache,
+                       FolderWatcher, FileSystem, ConflictCopy, ConflictResolver
   Tests/
 Snotes/              Mac app
   App/                 SnotesApp, AppDelegate (save on quit, focus loss, sleep),

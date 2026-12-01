@@ -69,7 +69,8 @@ struct NoteDocumentTests {
         try folder.file("script.js", "theirs")
         #expect(document.save())
 
-        let copy = try #require(document.conflictCopyName)
+        let copy = try #require(document.conflict?.copyName)
+        #expect(document.conflict?.origin == .thisMac)
         #expect(copy.wholeMatch(of: /script \(conflict 2026-\d\d-\d\d \d{4}\)\.js/) != nil)
         #expect(try text(of: copy) == "mine")
         #expect(try text(of: "script.js") == "theirs")
@@ -100,7 +101,7 @@ struct NoteDocumentTests {
         try folder.file("a.txt", "same")
         document.save()
 
-        #expect(document.conflictCopyName == nil)
+        #expect(document.conflict == nil)
         #expect(try filenames() == ["a.txt"])
     }
 
