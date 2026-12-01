@@ -26,28 +26,40 @@ struct SidebarView: View {
 
     var body: some View {
         @Bindable var search = search
-        List(rows, selection: selection) { row in
-            Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(row.title)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    if let excerpt = row.excerpt {
-                        excerptText(excerpt)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-            } icon: {
-                Image(systemName: "doc.text")
+        List(selection: selection) {
+            // Favorites lead the list. Their order can be changed only when all
+            // of them are shown.
+            let favorites = search.isActive ? 0 : store.favoriteNotes.count
+            ForEach(rows.prefix(favorites)) { noteRow($0) }
+                .onMove(perform: moveFavorites)
+            if favorites > 0 && favorites < rows.count {
+                // A row of its own: a Divider here would be hard to space.
+                Color(nsColor: .separatorColor)
+                    .frame(height: 1)
+                    .selectionDisabled()
+                    .accessibilityHidden(true)
             }
+            ForEach(rows.dropFirst(favorites)) { noteRow($0) }
         }
         .contextMenu(forSelectionType: Note.ID.self) { ids in
             if let id = ids.first {
+                // Shortcuts are shown here as a reminder; the File menu's items
+                // act on them.
+                Button(store.isFavorite(id) ? "Remove from Favorites" : "Add to Favorites") {
+                    store.setFavorite(id, !store.isFavorite(id))
+                }
+                .keyboardShortcut(.toggleFavorite)
+                if store.isFavorite(id) && !search.isActive {
+                    Button("Move Up") { store.moveFavorite(id, by: -1) }
+                        .keyboardShortcut(.moveFavoriteUp)
+                        .disabled(!store.canMoveFavorite(id, by: -1))
+                    Button("Move Down") { store.moveFavorite(id, by: 1) }
+                        .keyboardShortcut(.moveFavoriteDown)
+                        .disabled(!store.canMoveFavorite(id, by: 1))
+                }
+                Divider()
                 Button("Rename") { rename(id) }
                 Button("Move to Trash") { store.moveToTrash(id) }
-                    // Shown here as a reminder; the File menu's item acts on it.
                     .keyboardShortcut(.delete)
                 Divider()
                 Button("Show in Finder") {
@@ -96,6 +108,37 @@ struct SidebarView: View {
         // A half-typed query must not become the text that Find looks for.
         .onChange(of: search.query) { reveal(forFind: false) }
         .onChange(of: store.selection) { reveal(forFind: true) }
+    }
+
+    private func noteRow(_ row: Row) -> some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.title)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                if let excerpt = row.excerpt {
+                    excerptText(excerpt)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+        } icon: {
+            if store.isFavorite(row.id) {
+                Image(systemName: "star.fill")
+                    .accessibilityLabel("Favorite")
+            } else {
+                Image(systemName: "doc.text")
+            }
+        }
+    }
+
+    /// Applies a drag within the favorites.
+    private func moveFavorites(from source: IndexSet, to destination: Int) {
+        let shown = store.favoriteNotes.map(\.id)
+        guard let index = source.first, shown.indices.contains(index) else { return }
+        let target = shown.indices.contains(destination) ? shown[destination] : nil
+        store.moveFavorite(shown[index], before: target)
     }
 
     private var selection: Binding<Note.ID?> {
@@ -155,9 +198,17 @@ struct SidebarView: View {
 
     private var actions: NoteActions? {
         guard let id = store.selection else { return nil }
+        let move = { (offset: Int) -> (() -> Void)? in
+            guard !search.isActive, store.canMoveFavorite(id, by: offset) else { return nil }
+            return { store.moveFavorite(id, by: offset) }
+        }
         return NoteActions(
             rename: { rename(id) },
-            moveToTrash: { store.moveToTrash(id) }
+            moveToTrash: { store.moveToTrash(id) },
+            isFavorite: store.isFavorite(id),
+            toggleFavorite: { store.setFavorite(id, !store.isFavorite(id)) },
+            moveUp: move(-1),
+            moveDown: move(1)
         )
     }
 

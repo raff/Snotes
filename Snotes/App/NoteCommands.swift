@@ -5,6 +5,17 @@ import SwiftUI
 struct NoteActions {
     let rename: () -> Void
     let moveToTrash: () -> Void
+    let isFavorite: Bool
+    let toggleFavorite: () -> Void
+    /// Nil when the note cannot move that way.
+    let moveUp: (() -> Void)?
+    let moveDown: (() -> Void)?
+}
+
+extension KeyboardShortcut {
+    static let toggleFavorite = KeyboardShortcut("d")
+    static let moveFavoriteUp = KeyboardShortcut(.upArrow, modifiers: [.command, .control])
+    static let moveFavoriteDown = KeyboardShortcut(.downArrow, modifiers: [.command, .control])
 }
 
 extension Notification.Name {
@@ -38,6 +49,18 @@ struct NoteCommands: Commands {
             Button("Move to Trash") { actions?.moveToTrash() }
                 .keyboardShortcut(.delete)
                 .disabled(actions == nil)
+            Divider()
+            Button(actions?.isFavorite == true ? "Remove from Favorites" : "Add to Favorites") {
+                actions?.toggleFavorite()
+            }
+            .keyboardShortcut(.toggleFavorite)
+            .disabled(actions == nil)
+            Button("Move Up") { actions?.moveUp?() }
+                .keyboardShortcut(.moveFavoriteUp)
+                .disabled(actions?.moveUp == nil)
+            Button("Move Down") { actions?.moveDown?() }
+                .keyboardShortcut(.moveFavoriteDown)
+                .disabled(actions?.moveDown == nil)
         }
         CommandGroup(before: .toolbar) {
             Button(showsStatusBar ? "Hide Status Bar" : "Show Status Bar") {

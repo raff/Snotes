@@ -21,6 +21,7 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 - [ ] Font list choice for plain notes: fixed-width only (the default) or all
       fonts, as a checkbox or radio buttons in Settings
 - [ ] Choose the colors of the different panes
+- [x] Favorite notes at the top of the list, in the user's order
 
 ## Search improvements
 
@@ -49,7 +50,7 @@ lossy. Test with real Word documents before promising any of those.
 - [ ] Soft wrap toggle — **undecided**: first settle whether it belongs in the
       basic editor and exactly how it should work. Lines always wrap today.
 - [ ] Current line highlight
-- [ ] Sidebar sort options (title, modified, created), pinned notes
+- [ ] Sidebar sort options (title, modified, created)
 
 ## v4 — Markdown
 

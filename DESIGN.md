@@ -42,6 +42,8 @@ collaborating with other people.
 | New note | ⌘N or `+`. Selects the note, cursor in editor |
 | Rename | Click the title in the top bar, which is the only title shown. Return in the sidebar, the context menu or File > Rename put the cursor there. Return applies, Esc cancels |
 | Delete | ⌘⌫ with the sidebar focused, the context menu (which shows the shortcut) or File > Move to Trash. No confirmation |
+| Favorite | ⌘D with the sidebar focused, the context menu or File > Add to Favorites |
+| Reorder favorites | Drag, ⌃⌘↑ / ⌃⌘↓ with the sidebar focused, the context menu or the File menu |
 | Find / replace | ⌘F / ⌥⌘F, ⌘G for next |
 | Search all notes | ⇧⌘F focuses the sidebar field. ↑ ↓ move through results, Return goes to the match, Esc clears. A new note also clears it |
 | Show in Finder | Context menu |
@@ -51,7 +53,10 @@ collaborating with other people.
 - In light mode the sidebar is tinted grey, with a line a little apart from it
   before the editor, because the system's two backgrounds are hard to tell
   apart.
-- Sort by title, using Finder-style numeric order (`Untitled 9` before `Untitled 10`).
+- Favorites come first, marked with a star, in the order the user gives them,
+  with a line below them. The other notes are sorted by title, using
+  Finder-style numeric order (`Untitled 9` before `Untitled 10`). Search results
+  follow the same order and cannot be rearranged.
 - Editor defaults: monospaced font, soft wrap on, and **smart quotes, smart
   dashes, auto-correct and text replacement off** so snippets are not altered.
 - The app reopens on the last selected note, with cursor and scroll restored.
@@ -108,8 +113,9 @@ Snotes/                      Shown as
   Subfolders are ignored.
 - If `todo` and `todo.txt` both exist, the second is shown as `todo.txt`.
 
-- No database and no metadata sidecar, so nothing can drift out of sync, and
-  notes stay readable in Finder, other editors and on iPhone via Files.
+- No database, so notes stay readable in Finder, other editors and on iPhone
+  via Files. The one exception to "only notes in the folder" is the list of
+  favorites, below.
 - Extension decides the format. In v1 everything is edited as plain text (an
   `.rtf` file shows its source); rich text and Markdown support come later.
 - UTF-8 only. Line endings and a byte order mark are preserved. A file that is
@@ -125,6 +131,29 @@ Snotes/                      Shown as
   rejected; a title already in use (case-insensitive) gets a ` 2` suffix before
   the extension. Very long names are shortened to 200 bytes.
 - Renaming and deleting save the note first, and do nothing if that fails.
+
+### Favorites
+
+Favorites are kept in a hidden file in the notes folder, `.snotes.json`, so that
+iCloud carries them between Macs:
+
+```json
+{ "version": 1, "favorites": ["Shopping list.txt", "overrides.js"] }
+```
+
+- It lists filenames in order, and is created with the first favorite.
+- Every change is applied to the file as it is at that moment, not to a copy
+  read earlier.
+- A rename in the app, or one noticed while it is open, keeps the note's place.
+  A note renamed elsewhere while the app is closed stops being a favorite.
+- A name whose file is missing is kept, since the favorites may reach a Mac
+  before the note does. A new note, or one renamed to that name, does not
+  inherit it. A file added by other means under that name does.
+- A file that cannot be understood (damaged, or from a newer version) is never
+  overwritten. An evicted one is downloaded in the background, and changes wait
+  for it.
+- Conflicting iCloud versions are combined, so a favorite removed on one Mac
+  may come back.
 
 ### Alternatives considered
 
@@ -197,7 +226,8 @@ SnotesCore/          Swift package, shared with a future iPad app
                        NoteDocument (autosave, conflicts), SaveSchedule,
                        NoteFile (coordinated I/O), TextFileFormat,
                        NoteSearch, TextSearch, NoteTextCache, TextStatistics,
-                       FolderWatcher, FileSystem, ConflictCopy, ConflictResolver
+                       FolderWatcher, FileSystem, ConflictCopy, ConflictResolver,
+                       FavoritesFile
   Tests/
 Snotes/              Mac app
   App/                 SnotesApp, AppDelegate (save on quit, focus loss, sleep),
@@ -246,3 +276,4 @@ Rules that keep later features cheap:
 | 2026-11-30 | Sync is between own devices only |
 | 2026-11-30 | Line numbers are not in v1 |
 | 2026-11-30 | iPad is wanted later, with a similar two-pane UI; not in v1. iPhone is not a priority |
+| 2026-12-01 | Favorites can be reordered and sync between Macs through a hidden file; other notes stay sorted by title |

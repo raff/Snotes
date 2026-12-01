@@ -14,6 +14,8 @@ had little use between real Macs so far.
 - Autosave while typing, when switching notes and on quit
 - Rename by editing the title in the top bar; ⌘⌫ in the list moves a note to
   the Trash
+- Favorite notes stay on top (⌘D), in the order you choose: drag them or use
+  ⌃⌘↑ and ⌃⌘↓
 - Find and replace in a note (⌘F, ⌥⌘F) and search across all notes (⇧⌘F)
 - One file per note in `iCloud Drive/Snotes`, or a folder you choose in Settings
 - Any file extension; only `.txt` is hidden in the note list

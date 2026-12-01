@@ -17,7 +17,10 @@ public final class NoteStore {
     static let selectionDefaultsKey = "lastSelectedNote"
 
     public private(set) var state: State = .loading
+    /// Favorites first, then the rest by title.
     public private(set) var notes: [Note] = []
+    /// Favorite filenames in order, including any whose file is not here.
+    public private(set) var favorites: [Note.ID] = []
     public private(set) var selectedDocument: NoteDocument?
     /// A failed user action, until dismissed.
     public var errorMessage: String?
@@ -36,6 +39,15 @@ public final class NoteStore {
     /// Open notes by file path. A document with unsaved changes stays here,
     /// even after a change of folder, until it has been saved.
     @ObservationIgnored private var documents: [String: NoteDocument] = [:]
+    /// The folder's notes by title.
+    @ObservationIgnored private var listing: [Note] = []
+    /// The favorites file as last read.
+    @ObservationIgnored private var favoritesStatus: FileStatus?
+    /// Which file each favorite is, to recognise it after a rename.
+    @ObservationIgnored private var favoriteFiles: [Note.ID: FileStatus] = [:]
+    /// Changes waiting for the favorites file to arrive from iCloud.
+    @ObservationIgnored private var pendingFavoriteChanges: [(inout [String]) -> Void] = []
+    @ObservationIgnored private(set) var favoritesDownload: Task<Void, Never>?
     @ObservationIgnored private var isFollowingRename = false
     @ObservationIgnored private var watcher: FolderWatcher?
     @ObservationIgnored private var watchedFolder: URL?
@@ -142,6 +154,7 @@ public final class NoteStore {
         syncWithDisk()
         saveAll()
         checkForConflicts(in: notes.map(\.url), folder: folder)
+        mergeFavoriteConflicts(in: folder)
     }
 
     /// Takes in changes made to the folder by iCloud or other programs:
@@ -159,6 +172,7 @@ public final class NoteStore {
         for document in Array(documents.values) where isInFolder(document, folder) {
             document.followRename(among: names)
         }
+        loadFavorites(in: folder)
         for document in Array(documents.values) {
             // Other clean notes are re-read when next selected.
             if document.isDirty || document === selectedDocument {
@@ -169,7 +183,8 @@ public final class NoteStore {
             load(folder)
             return
         }
-        if notes != listed { notes = listed }
+        show(listed)
+        followFavoriteRenames()
         discardDocuments { fileSystem.status($0.url) == nil }
 
         if let selection, !notes.contains(where: { $0.id == selection }) {
@@ -195,7 +210,9 @@ public final class NoteStore {
                     number += 1
                 }
             }
-            notes = try NoteFolder.notes(in: folder)
+            // A new note is not the favorite that once had its name.
+            renameFavorite(nil, to: url.lastPathComponent)
+            show(try NoteFolder.notes(in: folder))
             selection = url.lastPathComponent
             return selectedDocument
         } catch {
@@ -241,7 +258,8 @@ public final class NoteStore {
                 documents[key(destination)] = document
                 document.didMove(to: destination)
             }
-            notes = try NoteFolder.notes(in: folder)
+            renameFavorite(id, to: filename)
+            show(try NoteFolder.notes(in: folder))
             if selection == id { selection = filename }
             return true
         } catch {
@@ -271,7 +289,8 @@ public final class NoteStore {
             documents[key(url)] = nil
 
             let wasSelected = selection == id
-            notes = try NoteFolder.notes(in: folder)
+            if isFavorite(id) { setFavorite(id, false) }
+            show(try NoteFolder.notes(in: folder))
             if wasSelected {
                 // The note that took its place, or the new last one.
                 selection = notes.isEmpty ? nil : notes[min(index, notes.count - 1)].id
@@ -322,13 +341,18 @@ public final class NoteStore {
             clear(.missingFolder(folder))
             return
         }
+        let listed: [Note]
         do {
-            notes = try NoteFolder.notes(in: folder)
+            listed = try NoteFolder.notes(in: folder)
         } catch {
             clear(.failed(error.localizedDescription))
             return
         }
+        if state != .ready(folder) { forgetFavorites() }
         state = .ready(folder)
+        loadFavorites(in: folder)
+        show(listed)
+        followFavoriteRenames()
         watch(folder)
         discardDocuments { fileSystem.status($0.url) == nil }
 
@@ -342,6 +366,7 @@ public final class NoteStore {
             selection = nil
         }
         checkForConflicts(in: notes.map(\.url), folder: folder)
+        mergeFavoriteConflicts(in: folder)
     }
 
     private func watch(_ folder: URL) {
@@ -387,6 +412,7 @@ public final class NoteStore {
             in: notes.filter { names.contains($0.id) }.map(\.url),
             folder: folder
         )
+        if names.contains(FavoritesFile.name) { mergeFavoriteConflicts(in: folder) }
     }
 
     /// Saves any iCloud conflict versions of these files as notes.
@@ -422,6 +448,10 @@ public final class NoteStore {
         }
         documents[oldKey] = nil
         documents[newKey] = document
+        if case .ready(let folder) = state, isInFolder(document, folder),
+           isFavorite(old.lastPathComponent) {
+            renameFavorite(old.lastPathComponent, to: document.url.lastPathComponent)
+        }
         relist()
         if selectedDocument === document {
             isFollowingRename = true
@@ -439,7 +469,138 @@ public final class NoteStore {
         guard case .ready(let folder) = state,
               let listed = try? NoteFolder.notes(in: folder)
         else { return }
-        if notes != listed { notes = listed }
+        show(listed)
+    }
+
+    /// Updates the list of notes, putting favorites first.
+    private func show(_ listed: [Note]) {
+        listing = listed
+        let byID = Dictionary(listed.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let first = favorites.compactMap { byID[$0] }
+        let arranged = first + listed.filter { !favorites.contains($0.id) }
+        if notes != arranged { notes = arranged }
+        for note in first {
+            if let status = fileSystem.status(note.url) { favoriteFiles[note.id] = status }
+        }
+    }
+
+    private func setFavorites(_ new: [Note.ID]) {
+        guard favorites != new else { return }
+        favorites = new
+        show(listing)
+    }
+
+    private func forgetFavorites() {
+        favoritesDownload?.cancel()
+        favoritesDownload = nil
+        pendingFavoriteChanges = []
+        favoritesStatus = nil
+        favoriteFiles = [:]
+        favorites = []
+        listing = []
+    }
+
+    /// Reads the favorites file. One that cannot be read leaves things as they
+    /// are; one that is only in iCloud is fetched in the background.
+    private func loadFavorites(in folder: URL) {
+        let url = FavoritesFile.url(in: folder)
+        guard let status = fileSystem.status(url) else {
+            favoritesStatus = nil
+            setFavorites([])
+            return
+        }
+        guard status.isDownloaded else {
+            if !(favoritesStatus.map(status.hasSameContents) ?? false) {
+                downloadFavorites(in: folder)
+            }
+            return
+        }
+        guard let data = try? NoteFile.read(url),
+              let read = try? FavoritesFile.decode(data)
+        else { return }
+        favoritesStatus = status
+        setFavorites(read)
+        applyPendingFavoriteChanges()
+    }
+
+    /// Applies a change to the favorites, now or once their file has arrived.
+    func changeFavorites(_ change: @escaping (inout [String]) -> Void) {
+        guard case .ready(let folder) = state else { return }
+        let url = FavoritesFile.url(in: folder)
+        if fileSystem.status(url)?.isDownloaded == false {
+            pendingFavoriteChanges.append(change)
+            downloadFavorites(in: folder)
+            return
+        }
+        do {
+            let new = try FavoritesFile.update(in: folder, change)
+            favoritesStatus = fileSystem.status(url)
+            setFavorites(new)
+        } catch {
+            errorMessage = "Could not save the favorites. \(error.localizedDescription)"
+        }
+    }
+
+    private func downloadFavorites(in folder: URL) {
+        guard favoritesDownload == nil else { return }
+        let url = FavoritesFile.url(in: folder)
+        favoritesDownload = Task { [weak self, fileSystem] in
+            let result: Result<Data, any Error>
+            do {
+                result = .success(try await fileSystem.download(url))
+            } catch {
+                result = .failure(error)
+            }
+            guard let self, !Task.isCancelled else { return }
+            self.favoritesDownload = nil
+            switch result {
+            case .success(let data):
+                guard let read = try? FavoritesFile.decode(data) else { return }
+                self.favoritesStatus = fileSystem.status(url)
+                self.setFavorites(read)
+                self.applyPendingFavoriteChanges()
+            case .failure(let error):
+                // Waiting changes are tried again with the next download. With
+                // none, there is nothing the user needs to be told.
+                if !self.pendingFavoriteChanges.isEmpty {
+                    self.errorMessage =
+                        "Could not download the favorites. \(error.localizedDescription)"
+                }
+            }
+        }
+    }
+
+    private func applyPendingFavoriteChanges() {
+        let changes = pendingFavoriteChanges
+        pendingFavoriteChanges = []
+        // If the file has been evicted again, they wait once more.
+        for change in changes { changeFavorites(change) }
+    }
+
+    /// Finds favorites that were renamed elsewhere.
+    private func followFavoriteRenames() {
+        let names = Set(listing.map(\.id))
+        for old in favorites where !names.contains(old) {
+            guard let known = favoriteFiles[old],
+                  let renamed = listing.first(where: {
+                      fileSystem.status($0.url)?.isSameFile(as: known) ?? false
+                  })
+            else { continue }
+            favoriteFiles[old] = nil
+            renameFavorite(old, to: renamed.id)
+        }
+    }
+
+    /// Combines versions of the favorites that iCloud could not reconcile.
+    private func mergeFavoriteConflicts(in folder: URL) {
+        let previous = conflictCheck
+        conflictCheck = Task { [weak self, resolver] in
+            await previous?.value
+            if await resolver.mergeFavorites(in: folder) {
+                guard let self, self.state == .ready(folder) else { return }
+                self.loadFavorites(in: folder)
+            }
+        }
     }
 
     private func showSelectedDocument() {
@@ -479,6 +640,7 @@ public final class NoteStore {
 
     private func clear(_ newState: State) {
         notes = []
+        forgetFavorites()
         selectedDocument?.save()
         state = newState
         selection = nil

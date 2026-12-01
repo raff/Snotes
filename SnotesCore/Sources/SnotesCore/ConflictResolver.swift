@@ -41,6 +41,31 @@ actor ConflictResolver {
         self.versions = versions
     }
 
+    /// Adds the favorites of any conflict versions to the current ones, keeping
+    /// the current order. Returns true if there was a conflict to deal with.
+    ///
+    /// Nothing typed is at stake, so no copy is kept: at worst a note that was
+    /// removed from the favorites on one Mac comes back.
+    func mergeFavorites(in folder: URL) -> Bool {
+        let url = FavoritesFile.url(in: folder)
+        guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
+        else { return false }
+        let conflicts = versions(url)
+        guard !conflicts.isEmpty else { return false }
+        for conflict in conflicts {
+            do {
+                let other = try FavoritesFile.decode(conflict.contents())
+                try FavoritesFile.update(in: folder) { favorites in
+                    favorites += other.filter { !favorites.contains($0) }
+                }
+                try conflict.resolve()
+            } catch {
+                continue
+            }
+        }
+        return true
+    }
+
     func resolve(_ urls: [URL]) -> [Copy] {
         var copies: [Copy] = []
         for url in urls {
