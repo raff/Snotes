@@ -11,6 +11,7 @@ enum PreferenceKey {
     static let highlightsCurrentLine = "editorHighlightsCurrentLine"
     static let showsStatusBar = "showsStatusBar"
     static let newNotesAreRich = "newNotesAreRich"
+    static let showsFormatBar = "showsFormatBar"
     static let richFontFamily = "richFontFamily"
     static let richFontSize = "richFontSize"
     static let richSystemFontsOnly = "richSystemFontsOnly"

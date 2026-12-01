@@ -36,6 +36,7 @@ struct NoteCommands: Commands {
     @FocusedValue(\.noteActions) private var actions
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
     @AppStorage(PreferenceKey.newNotesAreRich) private var newNotesAreRich = false
+    @AppStorage(PreferenceKey.showsFormatBar) private var showsFormatBar = true
 
     /// Goes to the next match of the search in the open note, or else in the
     /// next note of the results, wrapping around.
@@ -66,23 +67,6 @@ struct NoteCommands: Commands {
     /// Formatting applies to rich notes only.
     private var currentRichTextView: NSTextView? {
         currentTextView.flatMap { $0.isRichText && !$0.isFieldEditor ? $0 : nil }
-    }
-
-    /// Adds the trait to the selection, or removes it if the selection has it.
-    private func toggle(_ trait: NSFontTraitMask) {
-        guard let view = currentRichTextView else { return }
-        let range = view.selectedRange()
-        let font = range.length > 0
-            ? view.textStorage?.attribute(.font, at: range.location, effectiveRange: nil) as? NSFont
-            : view.typingAttributes[.font] as? NSFont
-        let manager = NSFontManager.shared
-        let item = NSMenuItem()
-        item.tag = Int(trait.rawValue)
-        if let font, manager.traits(of: font).contains(trait) {
-            manager.removeFontTrait(item)
-        } else {
-            manager.addFontTrait(item)
-        }
     }
 
     var body: some Commands {
@@ -125,9 +109,9 @@ struct NoteCommands: Commands {
             .keyboardShortcut("v", modifiers: [.command, .option, .shift])
         }
         CommandMenu("Format") {
-            Button("Bold") { toggle(.boldFontMask) }
+            Button("Bold") { currentRichTextView?.toggleTrait(.boldFontMask) }
                 .keyboardShortcut("b")
-            Button("Italic") { toggle(.italicFontMask) }
+            Button("Italic") { currentRichTextView?.toggleTrait(.italicFontMask) }
                 .keyboardShortcut("i")
             Button("Underline") { currentRichTextView?.underline(nil) }
                 .keyboardShortcut("u")
@@ -136,6 +120,31 @@ struct NoteCommands: Commands {
                 .keyboardShortcut("t")
             Button("Show Colors") { NSApp.orderFrontColorPanel(nil) }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
+            Divider()
+            Button("Align Left") { currentRichTextView?.align(.left) }
+                .keyboardShortcut("{")
+            Button("Center") { currentRichTextView?.align(.center) }
+                .keyboardShortcut("|")
+            Button("Align Right") { currentRichTextView?.align(.right) }
+                .keyboardShortcut("}")
+            Button("Justify") { currentRichTextView?.align(.justified) }
+                .keyboardShortcut("j", modifiers: [.command, .option])
+            Divider()
+            Button("Bulleted List") { currentRichTextView?.toggleList(.disc) }
+                .keyboardShortcut("8", modifiers: [.command, .shift])
+            Button("Numbered List") { currentRichTextView?.toggleList(.decimal) }
+                .keyboardShortcut("7", modifiers: [.command, .shift])
+            Button("Increase Indent") { currentRichTextView?.changeIndent(by: 1) }
+                .keyboardShortcut("]")
+            Button("Decrease Indent") { currentRichTextView?.changeIndent(by: -1) }
+                .keyboardShortcut("[")
+            Divider()
+            Button("Add Link…") { currentRichTextView?.askForLink() }
+                .keyboardShortcut("k")
+            Button("Remove Link") { currentRichTextView?.removeLink() }
+            Button("Open Link") { currentRichTextView?.openLinkAtSelection() }
+            Divider()
+            Toggle("Show Format Bar", isOn: $showsFormatBar)
         }
         CommandGroup(before: .toolbar) {
             Button(showsStatusBar ? "Hide Status Bar" : "Show Status Bar") {

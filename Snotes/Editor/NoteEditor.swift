@@ -180,6 +180,17 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         updatePosition()
     }
 
+    func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        guard isRich, textView.isInList else { return false }
+        switch selector {
+        case #selector(NSResponder.insertNewline(_:)): return textView.continueList()
+        // In a list, Tab and Shift-Tab change the level.
+        case #selector(NSResponder.insertTab(_:)): textView.changeIndent(by: 1); return true
+        case #selector(NSResponder.insertBacktab(_:)): textView.changeIndent(by: -1); return true
+        default: return false
+        }
+    }
+
     func textViewDidChangeSelection(_ notification: Notification) {
         if style.highlightsCurrentLine { textView.needsDisplay = true }
         updatePosition()

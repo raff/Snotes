@@ -16,6 +16,7 @@ struct NoteDetailView: View {
     @AppStorage(PreferenceKey.richFontFamily) private var richFontFamily = EditorStyle.systemMonospaced
     @AppStorage(PreferenceKey.richFontSize) private var richFontSize = EditorStyle.defaultRichFontSize
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
+    @AppStorage(PreferenceKey.showsFormatBar) private var showsFormatBar = true
 
     var body: some View {
         if let document = store.selectedDocument {
@@ -26,6 +27,9 @@ struct NoteDetailView: View {
                 NoticeBars(document: document)
                 switch document.content {
                 case .text:
+                    if document.isRich && showsFormatBar {
+                        FormatBar { editors.textView(for: document) }
+                    }
                     EditorView(
                         editors: editors,
                         document: document,

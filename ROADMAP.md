@@ -42,8 +42,14 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
       — `.rtf` files open as rich notes
 - [x] "New Rich Note" command (⇧⌘N); default format setting in Settings,
       which flips the command to "New Plain Note"
-- [~] Font, style, color and list controls: Bold, Italic, Underline, and the
-      font and color panels in a Format menu; lists still to do
+- [x] Font, style, color and list controls: a Format menu and a format bar
+      above the text (Bold, Italic, Underline, alignment including justify,
+      bulleted and numbered lists with nesting, indent, links). Return
+      continues a list and ends it on an empty item; Tab and Shift-Tab change
+      the level. Links: ⌘K adds, ⌘-click opens, the menu removes.
+      Known gap: a list started on the empty last line shows no bullet until
+      text is typed.
+- [ ] Format bar: show which styles apply to the selection
 - [x] Separate font settings for rich notes: font and size for new notes
       and text with no font of its own, with a checkbox to list only the fonts
       that come with macOS. A note's own fonts stay in the note.

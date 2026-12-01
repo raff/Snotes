@@ -45,6 +45,11 @@ final class EditorPool {
         editor.reveal(pendingReveal.query, forFind: pendingReveal.forFind, last: pendingReveal.last)
     }
 
+    /// The text view showing this note, if there is one.
+    func textView(for document: NoteDocument) -> NSTextView? {
+        editors[ObjectIdentifier(document)]?.textView
+    }
+
     /// Moves to the next (or previous) match of `query` in this note.
     func step(_ query: String, in document: NoteDocument, forward: Bool) -> Bool {
         editors[ObjectIdentifier(document)]?.step(query, forward: forward) ?? false
