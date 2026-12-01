@@ -206,7 +206,7 @@ public final class NoteStore {
 
     /// Creates the next "Untitled" note and selects it.
     @discardableResult
-    public func newNote(format: NoteFormat = .plainText) -> NoteDocument? {
+    public func newNote(format: NoteFormat = .plainText, contents: Data = Data()) -> NoteDocument? {
         guard case .ready(let folder) = state else { return nil }
         do {
             var number = Self.nextUntitledNumber(after: try NoteFolder.notes(in: folder))
@@ -214,7 +214,7 @@ public final class NoteStore {
             while true {
                 url = folder.appending(path: "Untitled \(number).\(format.fileExtension)")
                 do {
-                    try NoteFile.create(url, containing: Data())
+                    try NoteFile.create(url, containing: contents)
                     break
                 } catch CocoaError.fileWriteFileExists {
                     number += 1
@@ -275,6 +275,43 @@ public final class NoteStore {
         } catch {
             errorMessage = "Could not rename “\(note.title)”. \(error.localizedDescription)"
             return false
+        }
+    }
+
+    /// Brings a text file from outside the notes folder in as a note, by
+    /// copying it or moving it to the folder (the original goes to the Trash).
+    /// A file already in the folder is just selected. Anything that is not
+    /// text, or is too large, is refused with a message.
+    public func importNote(from source: URL, moving: Bool) {
+        guard case .ready(let folder) = state else { return }
+        let name = source.lastPathComponent
+        if key(source.deletingLastPathComponent()) == key(folder) {
+            if notes.contains(where: { $0.id == name }) { selection = name }
+            return
+        }
+        do {
+            let data = try NoteFile.read(source)
+            guard data.count <= NoteDocument.sizeLimit else {
+                errorMessage = "“\(name)” is too large to be a note."
+                return
+            }
+            let isRich = NoteFormat(fileExtension: source.pathExtension) == .richText
+            guard isRich ? RichText.plainText(from: data) != nil : TextFileFormat.decode(data) != nil else {
+                errorMessage = "“\(name)” is not a text file."
+                return
+            }
+            let entries = try FileManager.default.contentsOfDirectory(
+                atPath: folder.path(percentEncoded: false)
+            )
+            // A leading dot would hide the note; odd characters are replaced.
+            let wanted = NoteName.filename(forTitle: name, replacing: name) ?? "Imported.txt"
+            let filename = NoteName.unused(wanted, among: entries)
+            try NoteFile.create(folder.appending(path: filename), containing: data)
+            if moving { try NoteFile.remove(source, using: trash) }
+            show(try NoteFolder.notes(in: folder))
+            selection = filename
+        } catch {
+            errorMessage = "Could not import “\(name)”. \(error.localizedDescription)"
         }
     }
 

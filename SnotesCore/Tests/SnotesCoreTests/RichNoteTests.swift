@@ -190,3 +190,111 @@ struct ConvertNoteTests {
         #expect(!store.convert("Plan.txt", to: .plainText, contents: Data()))
     }
 }
+
+@MainActor
+struct ImportNoteTests {
+    private func makeStore(_ home: TemporaryDirectory, trashed: @escaping (URL) -> Void = { _ in }) throws -> NoteStore {
+        let store = NoteStore(
+            locator: FolderLocator(homeDirectory: home.url),
+            defaults: try #require(UserDefaults(suiteName: UUID().uuidString)),
+            trash: { trashed($0) }
+        )
+        store.choose(folder: try home.directory("notes"))
+        return store
+    }
+
+    @Test func aTextFileIsCopiedInAndTheOriginalStays() throws {
+        let home = try TemporaryDirectory()
+        let source = try home.file("elsewhere.md", "# Hello")
+        let store = try makeStore(home)
+
+        store.importNote(from: source, moving: false)
+
+        #expect(store.selection == "elsewhere.md")
+        #expect(store.selectedDocument?.text == "# Hello")
+        #expect(FileManager.default.fileExists(atPath: source.path))
+    }
+
+    @Test func movingSendsTheOriginalToTheTrash() throws {
+        let home = try TemporaryDirectory()
+        let source = try home.file("elsewhere.txt", "hi")
+        var trashed: [URL] = []
+        let store = try makeStore(home) { trashed.append($0) }
+
+        store.importNote(from: source, moving: true)
+
+        #expect(store.notes.map(\.id) == ["elsewhere.txt"])
+        #expect(trashed.map(\.lastPathComponent) == ["elsewhere.txt"])
+    }
+
+    @Test func aNameInUseGetsANumber() throws {
+        let home = try TemporaryDirectory()
+        try home.directory("notes")
+        try home.file("notes/Plan.txt", "mine")
+        let source = try home.file("Plan.txt", "theirs")
+        let store = try makeStore(home)
+
+        store.importNote(from: source, moving: false)
+
+        #expect(store.notes.map(\.id).sorted() == ["Plan 2.txt", "Plan.txt"])
+        #expect(store.selectedDocument?.text == "theirs")
+    }
+
+    @Test func aFileThatIsNotTextIsRefused() throws {
+        let home = try TemporaryDirectory()
+        let source = home.url.appending(path: "image.png")
+        try Data([0x89, 0x50, 0x4E, 0x47, 0, 0, 0, 1]).write(to: source)
+        let store = try makeStore(home)
+
+        store.importNote(from: source, moving: false)
+
+        #expect(store.notes.isEmpty)
+        #expect(store.errorMessage?.contains("not a text file") == true)
+    }
+
+    @Test func richFilesAreCheckedAsRTF() throws {
+        let home = try TemporaryDirectory()
+        let good = try home.file("good.rtf", #"{\rtf1 Hi}"#)
+        let bad = try home.file("bad.rtf", "plain words")
+        let store = try makeStore(home)
+
+        store.importNote(from: bad, moving: false)
+        #expect(store.notes.isEmpty)
+
+        store.importNote(from: good, moving: false)
+        #expect(store.notes.map(\.id) == ["good.rtf"])
+    }
+
+    @Test func aFileAlreadyInTheFolderIsJustSelected() throws {
+        let home = try TemporaryDirectory()
+        try home.directory("notes")
+        let inside = try home.file("notes/a.txt", "x")
+        try home.file("notes/b.txt", "y")
+        let store = try makeStore(home)
+        store.selection = "b.txt"
+
+        store.importNote(from: inside, moving: true)
+
+        #expect(store.selection == "a.txt")
+        #expect(store.notes.count == 2)
+    }
+
+    @Test func aHiddenFileGetsAVisibleName() throws {
+        let home = try TemporaryDirectory()
+        let source = try home.file(".env", "KEY=1")
+        let store = try makeStore(home)
+
+        store.importNote(from: source, moving: false)
+
+        #expect(store.notes.map(\.id) == ["env"])
+    }
+
+    @Test func aNewNoteCanStartWithText() throws {
+        let home = try TemporaryDirectory()
+        let store = try makeStore(home)
+
+        let document = store.newNote(contents: Data("dropped".utf8))
+
+        #expect(document?.text == "dropped")
+    }
+}

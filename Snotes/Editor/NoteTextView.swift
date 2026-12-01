@@ -29,6 +29,39 @@ final class NoteTextView: NSTextView {
         storage.addAttribute(.paragraphStyle, value: pending.style, range: paragraph)
     }
 
+    // A file dropped on a note becomes a note of its own, rather than being
+    // inserted. Text dropped here still goes into the note.
+
+    private func droppedFiles(_ sender: NSDraggingInfo) -> [URL] {
+        sender.draggingPasteboard.readObjects(
+            forClasses: [NSURL.self],
+            options: [.urlReadingFileURLsOnly: true]
+        ) as? [URL] ?? []
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        droppedFiles(sender).isEmpty ? super.draggingEntered(sender) : .copy
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        droppedFiles(sender).isEmpty ? super.draggingUpdated(sender) : .copy
+    }
+
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        droppedFiles(sender).isEmpty ? super.prepareForDragOperation(sender) : true
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let files = droppedFiles(sender)
+        guard !files.isEmpty else { return super.performDragOperation(sender) }
+        NotificationCenter.default.post(
+            name: .importFiles,
+            object: nil,
+            userInfo: ["urls": files, "copy": NSEvent.modifierFlags.contains(.option)]
+        )
+        return true
+    }
+
     /// ⌘-click follows a link; a plain click places the cursor in it, so that
     /// its text can still be edited.
     override func mouseDown(with event: NSEvent) {

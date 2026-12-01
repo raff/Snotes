@@ -23,6 +23,14 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
       fonts, as a checkbox in Settings
 - [x] Favorite notes at the top of the list, in the user's order
 
+## Import
+
+- [x] Drag a text file onto the sidebar or a note: it asks whether to copy or
+      move it (⌥ held means copy, without asking). Any file whose content is
+      text counts, whatever its extension; `.rtf` files must be valid RTF. One
+      file at a time. Text dragged onto the sidebar becomes a new note; text
+      dragged into a note is still inserted there.
+
 ## Search improvements
 
 - [x] Step through matches across notes from the editor: after the last match in
@@ -98,7 +106,6 @@ lossy. Test with real Word documents before promising any of those.
 
 ## Ideas, unscheduled
 
-- Import existing text files by drag and drop
 - Folders or tags
 - Syntax highlighting for code snippets
 - Regular expression search

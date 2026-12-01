@@ -23,6 +23,14 @@ struct ContentView: View {
                 presenting: store.errorMessage
             ) { _ in } message: { Text($0) }
             .task { store.open() }
+            // Files and text dropped on the sidebar. The text view takes files
+            // dropped on a note, and still inserts text dropped there.
+            .onDrop(of: [.fileURL, .plainText], isTargeted: nil) { store.handleDrop($0) }
+            .onReceive(NotificationCenter.default.publisher(for: .importFiles)) {
+                if let urls = $0.userInfo?["urls"] as? [URL] {
+                    store.importDropped(urls, copyWithoutAsking: $0.userInfo?["copy"] as? Bool ?? false)
+                }
+            }
             .onChange(of: store.state) { search.query = "" }
             .onReceive(NotificationCenter.default.publisher(for: .searchAllNotes)) { _ in
                 columns = .all

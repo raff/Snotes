@@ -48,6 +48,7 @@ collaborating with other people.
 | Step through search results | ⌃⌘G / ⌃⇧⌘G: next / previous match, moving on to the next note of the results (wrapping) when the open one has no more |
 | Search all notes | ⇧⌘F focuses the sidebar field. ↑ ↓ move through results, Return goes to the match, Esc clears. A new note also clears it |
 | Show in Finder | Context menu |
+| Import | Drop a text file on the list or on a note (asks copy or move; ⌥ copies); drop text on the list for a new note |
 
 - There is no "open" or "closed" state (unlike BBEdit's open-documents list):
   every note in the folder is listed.
