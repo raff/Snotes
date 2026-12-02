@@ -38,8 +38,6 @@ struct NoteCommands: Commands {
     @AppStorage(PreferenceKey.newNotesAreRich) private var newNotesAreRich = false
     @AppStorage(PreferenceKey.showsFormatBar) private var showsFormatBar = true
     @AppStorage(PreferenceKey.showsMarkdownPreview) private var showsMarkdownPreview = true
-    @AppStorage(PreferenceKey.richFontFamily) private var richFontFamily = EditorStyle.systemMonospaced
-    @AppStorage(PreferenceKey.richFontSize) private var richFontSize = EditorStyle.defaultRichFontSize
 
     /// Goes to the next match of the search in the open note, or else in the
     /// next note of the results, wrapping around.
@@ -78,31 +76,9 @@ struct NoteCommands: Commands {
         store.notes.first { $0.id == store.selection }
     }
 
-    /// Turns the selected note into one of another format. The original goes
-    /// to the Trash.
     private func convertSelectedNote(to format: NoteFormat) {
-        guard let note = selectedNote, let document = store.selectedDocument,
-              note.format != format else { return }
-        let view = editors.textView(for: document)
-        if format == .richText {
-            let font = EditorStyle(richFontFamily: richFontFamily, richFontSize: richFontSize).richFont
-            let text = view?.string ?? document.text
-            store.convert(note.id, to: .richText, contents: NoteConversion.richData(from: text, font: font))
-            return
-        }
-        // Plain and Markdown notes are both plain text, so only a rich note
-        // loses anything.
-        var text = view?.string ?? document.text
-        if note.format == .richText {
-            let alert = NSAlert()
-            alert.messageText = "Convert “\(note.title)” to a \(format == .markdown ? "Markdown" : "plain") note?"
-            alert.informativeText = "Fonts, styles, colors and links will be lost. Lists keep their markers as text. The rich note goes to the Trash."
-            alert.addButton(withTitle: "Convert")
-            alert.addButton(withTitle: "Cancel")
-            guard alert.runModal() == .alertFirstButtonReturn else { return }
-            text = view?.textStorage.map(NoteConversion.plainText(of:)) ?? document.text
-        }
-        store.convert(note.id, to: format, contents: Data(text.utf8))
+        guard let id = store.selection else { return }
+        store.convert(id, to: format, editors: editors)
     }
 
     private var currentTextView: NSTextView? {
@@ -132,6 +108,7 @@ struct NoteCommands: Commands {
                 search.query = ""
                 store.newNote(format: .markdown, focusing: editors)
             }
+            .keyboardShortcut("n", modifiers: [.command, .option])
             Menu("Convert to") {
                 Button("Plain Note") { convertSelectedNote(to: .plainText) }
                     .disabled(selectedNote?.format == .plainText)
@@ -244,5 +221,34 @@ struct NoteCommands: Commands {
                 .keyboardShortcut("g", modifiers: [.command, .control, .shift])
                 .disabled(!search.isActive)
         }
+    }
+}
+
+extension NoteStore {
+    /// Turns a note into one of another format. The original goes to the Trash.
+    /// Plain and Markdown notes are both plain text, so only a rich note loses
+    /// anything, and asks first.
+    func convert(_ id: Note.ID, to format: NoteFormat, editors: EditorPool) {
+        guard let note = notes.first(where: { $0.id == id }), note.format != format else { return }
+        // The note's text is in its document, which a selected note has.
+        if selection != id { selection = id }
+        guard let document = selectedDocument, document.content == .text else { return }
+        let view = editors.textView(for: document)
+        if format == .richText {
+            let text = view?.string ?? document.text
+            convert(id, to: .richText, contents: NoteConversion.richData(from: text, font: EditorStyle.savedRichFont))
+            return
+        }
+        var text = view?.string ?? document.text
+        if note.format == .richText {
+            let alert = NSAlert()
+            alert.messageText = "Convert “\(note.title)” to a \(format == .markdown ? "Markdown" : "plain") note?"
+            alert.informativeText = "Fonts, styles, colors and links will be lost. Lists keep their markers as text. The rich note goes to the Trash."
+            alert.addButton(withTitle: "Convert")
+            alert.addButton(withTitle: "Cancel")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            text = view?.textStorage.map(NoteConversion.plainText(of:)) ?? document.text
+        }
+        convert(id, to: format, contents: Data(text.utf8))
     }
 }

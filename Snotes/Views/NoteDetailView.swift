@@ -23,6 +23,7 @@ struct NoteDetailView: View {
     var body: some View {
         if let document = store.selectedDocument {
             let id = document.url.lastPathComponent
+            let isMarkdown = NoteFormat(fileExtension: document.url.pathExtension) == .markdown
             let title = store.notes.first { $0.id == id }?.title
                 ?? Note.title(forFilename: id)
             VStack(spacing: 0) {
@@ -52,12 +53,15 @@ struct NoteDetailView: View {
                         isLocked: document.isLockedForMissingFonts,
                         style: style
                     )
-                    if showsMarkdownPreview && NoteFormat(fileExtension: document.url.pathExtension) == .markdown {
-                        HSplitView {
-                            editor.frame(minWidth: 200)
-                            MarkdownPreview(editors: editors, document: document, fontSize: style.richFont.pointSize)
-                                .frame(minWidth: 200)
-                        }
+                    if isMarkdown {
+                        MarkdownSplitView(
+                            editors: editors,
+                            document: document,
+                            revision: document.revision,
+                            isLocked: document.isLockedForMissingFonts,
+                            style: style,
+                            showsPreview: showsMarkdownPreview
+                        )
                     } else {
                         editor
                     }
@@ -77,6 +81,19 @@ struct NoteDetailView: View {
                         Button("Show in Finder") {
                             NSWorkspace.shared.activateFileViewerSelecting([document.url])
                         }
+                    }
+                }
+            }
+            .toolbar {
+                if isMarkdown {
+                    if #available(macOS 26, *) {
+                        ToolbarSpacer(.flexible, placement: .primaryAction)
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        Button { showsMarkdownPreview.toggle() } label: {
+                            Image(systemName: "sidebar.right")
+                        }
+                        .help(showsMarkdownPreview ? "Hide Markdown Preview" : "Show Markdown Preview")
                     }
                 }
             }

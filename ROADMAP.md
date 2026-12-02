@@ -110,12 +110,12 @@ lossy. Test with real Word documents before promising any of those.
 
 ## v4 — Markdown
 
-- [x] `.md` notes: File > New Markdown Note, File > Convert to; the `.md` is
+- [x] `.md` notes: File > New Markdown Note (⌥⌘N), File > Convert to; the `.md` is
       hidden in titles, with an "m" icon in the list. Edited as plain text for now.
-- [ ] Convert to... in the sidebar's right-click menu too (today only in the
-      File menu)
+- [x] Convert to... in the sidebar's right-click menu too, not only in the File
+      menu
 - [x] Preview, side by side, updating as you type and following the scroll
-      position; View > Hide Markdown Preview (⌥⌘P)
+      position; View > Hide Markdown Preview (⌥⌘P), or the × on the pane
 - [x] Renderer: a web view with markdown-it, KaTeX and highlight.js bundled in
       the app (`Resources/Preview`), so it works offline. GitHub-style: tables,
       task lists, definition lists, footnotes, math, images, syntax-colored

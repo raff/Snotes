@@ -59,12 +59,7 @@ extension NoteStore {
         case .plainText, .markdown:
             contents = Data(text.utf8)
         case .richText:
-            let defaults = UserDefaults.standard
-            let font = EditorStyle(
-                richFontFamily: defaults.string(forKey: PreferenceKey.richFontFamily) ?? EditorStyle.systemMonospaced,
-                richFontSize: defaults.object(forKey: PreferenceKey.richFontSize) as? Double ?? EditorStyle.defaultRichFontSize
-            ).richFont
-            contents = NoteConversion.richData(from: text, font: font)
+            contents = NoteConversion.richData(from: text, font: EditorStyle.savedRichFont)
         }
         newNote(format: .preferred, contents: contents)
     }

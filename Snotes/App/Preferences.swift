@@ -97,6 +97,15 @@ struct EditorStyle: Equatable {
             ?? .systemFont(ofSize: size)
     }
 
+    /// The font for new rich notes and unstyled text, from the settings.
+    static var savedRichFont: NSFont {
+        let defaults = UserDefaults.standard
+        return EditorStyle(
+            richFontFamily: defaults.string(forKey: PreferenceKey.richFontFamily) ?? systemMonospaced,
+            richFontSize: defaults.object(forKey: PreferenceKey.richFontSize) as? Double ?? defaultRichFontSize
+        ).richFont
+    }
+
     /// Families for rich notes. Those that ship with macOS are on every Mac, so
     /// a note using them looks the same on all of them.
     static func richFamilies(systemOnly: Bool) -> [String] {
