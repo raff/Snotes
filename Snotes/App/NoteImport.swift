@@ -56,7 +56,7 @@ extension NoteStore {
         guard !text.isEmpty else { return }
         let contents: Data
         switch NoteFormat.preferred {
-        case .plainText:
+        case .plainText, .markdown:
             contents = Data(text.utf8)
         case .richText:
             let defaults = UserDefaults.standard

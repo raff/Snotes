@@ -110,7 +110,10 @@ lossy. Test with real Word documents before promising any of those.
 
 ## v4 — Markdown
 
-- [ ] `.md` notes
+- [x] `.md` notes: File > New Markdown Note, File > Convert to; the `.md` is
+      hidden in titles, with an "m" icon in the list. Edited as plain text for now.
+- [ ] Convert to... in the sidebar's right-click menu too (today only in the
+      File menu)
 - [ ] Preview, toggled or side by side
 - [ ] Choose a renderer (code blocks and tables need more than the built-in
       `AttributedString` Markdown support)

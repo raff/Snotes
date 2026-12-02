@@ -141,9 +141,16 @@ struct SidebarView: View {
                 Image(systemName: "star.fill")
                     .accessibilityLabel("Favorite")
             } else {
-                Image(systemName: NoteFormat(fileExtension: (row.id as NSString).pathExtension) == .richText
-                    ? "doc.richtext" : "doc.text")
+                Image(systemName: Self.icon(forFilename: row.id))
             }
+        }
+    }
+
+    private static func icon(forFilename filename: String) -> String {
+        switch NoteFormat(fileExtension: (filename as NSString).pathExtension) {
+        case .richText: "doc.richtext"
+        case .markdown: "m.square"
+        case .plainText: "doc.text"
         }
     }
 

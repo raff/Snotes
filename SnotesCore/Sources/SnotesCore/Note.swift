@@ -5,11 +5,14 @@ public enum NoteFormat: CaseIterable, Sendable {
     case plainText
     /// RTF. Only the text is understood here; the editor handles the rest.
     case richText
+    /// Markdown: plain text in a `.md` file.
+    case markdown
 
     public var fileExtension: String {
         switch self {
         case .plainText: "txt"
         case .richText: "rtf"
+        case .markdown: "md"
         }
     }
 
@@ -22,7 +25,7 @@ public enum NoteFormat: CaseIterable, Sendable {
 }
 
 /// One note, backed by one file. The title is the filename, without the
-/// extension for `.txt` and `.rtf` files.
+/// extension for `.txt`, `.rtf` and `.md` files.
 public struct Note: Identifiable, Hashable, Sendable {
     public let url: URL
     public let format: NoteFormat
@@ -53,7 +56,7 @@ public struct Note: Identifiable, Hashable, Sendable {
 
     public static func title(forFilename filename: String) -> String {
         let name = filename as NSString
-        let known = ["txt", "rtf"].contains(name.pathExtension.lowercased())
+        let known = ["txt", "rtf", "md"].contains(name.pathExtension.lowercased())
         return known ? name.deletingPathExtension : filename
     }
 }

@@ -26,6 +26,17 @@ struct NoteNameTests {
         #expect(NoteName.filename(forTitle: title, replacing: "old.txt") == nil)
     }
 
+    @Test func aMarkdownNoteStaysMarkdown() {
+        #expect(NoteName.filename(forTitle: "Plan", replacing: "Old.md") == "Plan.md")
+        #expect(NoteName.filename(forTitle: "Plan", replacing: "Old.MD") == "Plan.md")
+        #expect(NoteName.filename(forTitle: "Plan.txt", replacing: "Old.md") == "Plan.txt")
+    }
+
+    @Test func markdownTitlesLoseTheExtension() {
+        #expect(Note.title(forFilename: "Plan.md") == "Plan")
+        #expect(NoteFormat(fileExtension: "MD") == .markdown)
+    }
+
     @Test func aFileWithoutAnExtensionStaysWithoutOne() {
         #expect(NoteName.filename(forTitle: "GNUmakefile", replacing: "Makefile") == "GNUmakefile")
         #expect(NoteName.filename(forTitle: "build.mk", replacing: "Makefile") == "build.mk")

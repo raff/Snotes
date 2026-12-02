@@ -156,6 +156,31 @@ struct ConvertNoteTests {
         #expect(!FileManager.default.fileExists(atPath: folder.url.appending(path: "notes/Plan.txt").path))
     }
 
+    @Test func aPlainNoteBecomesMarkdownWithItsTextUnchanged() throws {
+        let folder = try TemporaryDirectory()
+        try folder.directory("notes")
+        try folder.file("notes/Plan.txt", "# hello")
+        let store = try makeStore(folder)
+
+        #expect(store.convert("Plan.txt", to: .markdown, contents: Data("# hello".utf8)))
+
+        #expect(store.notes.map(\.id) == ["Plan.md"])
+        #expect(store.notes.first?.format == .markdown)
+        #expect(store.notes.first?.title == "Plan")
+        #expect(store.selectedDocument?.text == "# hello")
+    }
+
+    @Test func aNewMarkdownNoteIsAnMdFile() throws {
+        let folder = try TemporaryDirectory()
+        try folder.directory("notes")
+        let store = try makeStore(folder)
+
+        let document = try #require(store.newNote(format: .markdown))
+
+        #expect(document.url.lastPathComponent == "Untitled 1.md")
+        #expect(!document.isRich)
+    }
+
     @Test func aNameInUseGetsANumber() throws {
         let folder = try TemporaryDirectory()
         try folder.directory("notes")

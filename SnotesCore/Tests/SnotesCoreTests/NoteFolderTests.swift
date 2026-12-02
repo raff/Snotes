@@ -14,7 +14,7 @@ struct NoteFolderTests {
         #expect(titles == ["apples", "Bananas", "Untitled 9", "Untitled 10"])
     }
 
-    @Test func listsAnyExtensionAndOmitsOnlyTxtFromTitles() throws {
+    @Test func listsAnyExtensionAndOmitsOnlyKnownOnesFromTitles() throws {
         let folder = try TemporaryDirectory()
         for name in ["plain.txt", "overrides.js", "readme.md", "Makefile", "data.txt.bak"] {
             try folder.file(name)
@@ -22,7 +22,7 @@ struct NoteFolderTests {
 
         let titles = try NoteFolder.notes(in: folder.url).map(\.title)
 
-        #expect(titles == ["data.txt.bak", "Makefile", "overrides.js", "plain", "readme.md"])
+        #expect(titles == ["data.txt.bak", "Makefile", "overrides.js", "plain", "readme"])
     }
 
     @Test func keepsTxtWhenTheShortTitleIsAnotherFile() throws {
