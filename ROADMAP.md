@@ -28,8 +28,9 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 - [x] Drag a text file onto the sidebar or a note: it asks whether to copy or
       move it (⌥ held means copy, without asking). Any file whose content is
       text counts, whatever its extension; `.rtf` files must be valid RTF. One
-      file at a time. Text dragged onto the sidebar becomes a new note; text
-      dragged into a note is still inserted there.
+      file at a time. Text dragged onto the sidebar becomes a new note, a rich one
+      if it has styling (bold, a link, a color, a list...), otherwise in the
+      default format; text dragged into a note is still inserted there.
 
 ## Search improvements
 

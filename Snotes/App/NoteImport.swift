@@ -69,6 +69,13 @@ extension NoteStore {
         newNote(format: .preferred, contents: contents)
     }
 
+    private func importPlainDroppedText(from provider: NSItemProvider) {
+        _ = provider.loadObject(ofClass: String.self) { text, _ in
+            guard let text else { return }
+            Task { @MainActor in self.importDroppedText(text) }
+        }
+    }
+
     /// Handles what was dropped on the window: one file, or some text.
     func handleDrop(_ providers: [NSItemProvider]) -> Bool {
         guard let provider = providers.first else { return false }
@@ -84,11 +91,31 @@ extension NoteStore {
             }
             return true
         }
-        if provider.canLoadObject(ofClass: String.self) {
-            _ = provider.loadObject(ofClass: String.self) { text, _ in
-                guard let text else { return }
-                Task { @MainActor in self.importDroppedText(text) }
+        // Styled text (RTF, or HTML as from a web page) becomes a rich note.
+        let styled: [(UTType, NSAttributedString.DocumentType)] = [(.rtf, .rtf), (.html, .html)]
+        if let (type, documentType) = styled.first(where: { provider.hasItemConformingToTypeIdentifier($0.0.identifier) }) {
+            // The provider is only used to ask for the plain text, from any thread.
+            nonisolated(unsafe) let provider = provider
+            provider.loadDataRepresentation(forTypeIdentifier: type.identifier) { data, _ in
+                Task { @MainActor in
+                    let text = data.flatMap {
+                        try? NSAttributedString(
+                            data: $0,
+                            options: [.documentType: documentType, .characterEncoding: String.Encoding.utf8.rawValue],
+                            documentAttributes: nil
+                        )
+                    }
+                    if let rich = text.flatMap(NoteConversion.styledRichData(from:)) {
+                        self.newNote(format: .richText, contents: rich)
+                    } else {
+                        self.importPlainDroppedText(from: provider)
+                    }
+                }
             }
+            return true
+        }
+        if provider.canLoadObject(ofClass: String.self) {
+            importPlainDroppedText(from: provider)
             return true
         }
         return false

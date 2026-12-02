@@ -38,4 +38,54 @@ enum NoteConversion {
         }
         return result
     }
+
+    /// RTF for dropped or pasted styled text, or nil if it has no styling worth
+    /// keeping (a web page's default font is not). Black text is left without a
+    /// color, so that it follows the theme.
+    static func styledRichData(from text: NSAttributedString) -> Data? {
+        guard isStyled(text) else { return nil }
+        let copy = NSMutableAttributedString(attributedString: text)
+        let whole = NSRange(location: 0, length: copy.length)
+        copy.enumerateAttribute(.foregroundColor, in: whole) { value, range, _ in
+            if let color = (value as? NSColor)?.usingColorSpace(.deviceRGB),
+               color.redComponent + color.greenComponent + color.blueComponent < 0.3 {
+                copy.removeAttribute(.foregroundColor, range: range)
+            }
+        }
+        return try? copy.data(from: whole, documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
+    }
+
+    /// Whether the text has anything but a font: bold or italic, a link, an
+    /// underline, a color, a list, an alignment, or an image.
+    static func isStyled(_ text: NSAttributedString) -> Bool {
+        var styled = false
+        text.enumerateAttributes(in: NSRange(location: 0, length: text.length)) { attributes, _, stop in
+            for (key, value) in attributes {
+                switch key {
+                case .link, .backgroundColor, .attachment:
+                    styled = true
+                case .underlineStyle, .strikethroughStyle:
+                    styled = styled || (value as? Int ?? 0) != 0
+                case .font:
+                    if let font = value as? NSFont {
+                        let traits = NSFontManager.shared.traits(of: font)
+                        styled = styled || traits.contains(.boldFontMask) || traits.contains(.italicFontMask)
+                    }
+                case .foregroundColor:
+                    if let color = (value as? NSColor)?.usingColorSpace(.deviceRGB) {
+                        styled = styled || color.redComponent + color.greenComponent + color.blueComponent >= 0.3
+                    }
+                case .paragraphStyle:
+                    if let style = value as? NSParagraphStyle {
+                        styled = styled || !style.textLists.isEmpty
+                            || ![.natural, .left].contains(style.alignment)
+                    }
+                default:
+                    break
+                }
+            }
+            if styled { stop.pointee = true }
+        }
+        return styled
+    }
 }
