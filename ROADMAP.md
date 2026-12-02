@@ -6,7 +6,7 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 
 1. ~~Regular expression search~~ (done)
 2. ~~Export a note as PDF or HTML~~ (done)
-3. Verify between two Macs (see v1), when both are at hand
+3. ~~Verify between two Macs~~ (done)
 4. ~~Signed and notarized builds~~ (done: `make release`)
 5. Markdown (see v4)
 6. Syntax highlighting, for the occasional snippet: not a programmer's editor
@@ -23,8 +23,12 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 - [x] Live external changes: update while the app is in front, iCloud conflict
       versions, follow renames
 - [x] Load evicted iCloud files without blocking the window
-- [ ] Verify between two Macs: eviction, downloads, conflicts and renames
-      (new files appearing on the second Mac are confirmed; the rest is not)
+- [x] Verify between two Macs: new files, edits, renames, deletes, conflicts
+      and eviction all work. Seen once: after resolving a conflict by hand
+      (copying the text over and deleting the conflict copy), a second "iCloud
+      had two versions" notice appeared, and the other Mac took a few minutes
+      to receive the edit. No text was lost; watch for a deleted conflict copy
+      coming back.
 - [x] Find/replace in note, search all notes
 
 ## Editor comforts
