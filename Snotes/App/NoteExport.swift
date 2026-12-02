@@ -28,7 +28,9 @@ enum NoteExport {
     /// A text view as wide as a page's text, for printing or making a PDF.
     private static func printView(for text: NSAttributedString, info: NSPrintInfo) -> NSTextView {
         let width = info.paperSize.width - info.leftMargin - info.rightMargin
-        let view = NSTextView(frame: NSRect(x: 0, y: 0, width: width, height: 100))
+        // The older text layout: only it draws tables.
+        let view = NSTextView(usingTextLayoutManager: false)
+        view.frame = NSRect(x: 0, y: 0, width: width, height: 100)
         view.isVerticallyResizable = true
         view.textContainer?.widthTracksTextView = true
         view.textStorage?.setAttributedString(text)
