@@ -114,9 +114,14 @@ lossy. Test with real Word documents before promising any of those.
       hidden in titles, with an "m" icon in the list. Edited as plain text for now.
 - [ ] Convert to... in the sidebar's right-click menu too (today only in the
       File menu)
-- [ ] Preview, toggled or side by side
-- [ ] Choose a renderer (code blocks and tables need more than the built-in
-      `AttributedString` Markdown support)
+- [x] Preview, side by side, updating as you type and following the scroll
+      position; View > Hide Markdown Preview (⌥⌘P)
+- [x] Renderer: a web view with markdown-it, KaTeX and highlight.js bundled in
+      the app (`Resources/Preview`), so it works offline. GitHub-style: tables,
+      task lists, definition lists, footnotes, math, images, syntax-colored
+      code, heading links. Raw HTML in a note is shown, but its scripts cannot
+      run. Known gaps: images next to the note (relative paths) and plain
+      `http://` images are not loaded.
 
 ## iPad app (maybe; no iPad to try it on for now)
 

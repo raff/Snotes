@@ -195,6 +195,7 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
             // nothing to write.
             rich: isRich ? { [textView] in Self.richData(of: textView) } : nil
         )
+        status.edits += 1
         updateCounts()
         updatePosition()
     }

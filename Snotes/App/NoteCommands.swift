@@ -37,6 +37,7 @@ struct NoteCommands: Commands {
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
     @AppStorage(PreferenceKey.newNotesAreRich) private var newNotesAreRich = false
     @AppStorage(PreferenceKey.showsFormatBar) private var showsFormatBar = true
+    @AppStorage(PreferenceKey.showsMarkdownPreview) private var showsMarkdownPreview = true
     @AppStorage(PreferenceKey.richFontFamily) private var richFontFamily = EditorStyle.systemMonospaced
     @AppStorage(PreferenceKey.richFontSize) private var richFontSize = EditorStyle.defaultRichFontSize
 
@@ -224,6 +225,11 @@ struct NoteCommands: Commands {
                 showsStatusBar.toggle()
             }
             .keyboardShortcut("/")
+            Button(showsMarkdownPreview ? "Hide Markdown Preview" : "Show Markdown Preview") {
+                showsMarkdownPreview.toggle()
+            }
+            .keyboardShortcut("p", modifiers: [.command, .option])
+            .disabled(selectedNote?.format != .markdown)
         }
         CommandGroup(after: .textEditing) {
             Button("Search All Notes") {

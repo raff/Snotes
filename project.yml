@@ -9,7 +9,12 @@ targets:
   Snotes:
     type: application
     platform: macOS
-    sources: [Snotes]
+    sources:
+      - Snotes
+      # The Markdown preview page, kept as a folder inside the app.
+      - path: Resources/Preview
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: SnotesCore
     settings:

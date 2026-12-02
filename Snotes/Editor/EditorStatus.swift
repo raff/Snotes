@@ -7,6 +7,8 @@ import SnotesCore
 final class EditorStatus {
     var position: TextPosition?
     var counts: TextCounts?
+    /// Goes up with every edit, for views that follow the text.
+    var edits = 0
     /// Styles at the cursor, for rich notes.
     var format = FormatState()
 }

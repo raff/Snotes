@@ -1,0 +1,19 @@
+html, body { margin: 0; background: transparent; }
+.markdown-body {
+  background: transparent;
+  padding: 12px 18px 24px;
+  font-size: 14px;
+  /* Pale tables and rules suit a pane next to a text editor. */
+  box-sizing: border-box;
+}
+.markdown-body img { max-width: 100%; }
+.markdown-body .task-list-item { list-style-type: none; }
+.markdown-body .task-list-item input { margin: 0 0.4em 0.25em -1.4em; vertical-align: middle; }
+.markdown-body dt { font-weight: 600; margin-top: 12px; }
+.markdown-body dd { margin: 0 0 8px 24px; }
+.markdown-body .katex-display { overflow-x: auto; overflow-y: hidden; }
+.markdown-body .math-error { color: var(--fgColor-danger, #d1242f); }
+/* GitHub leaves the header white, which looks odd next to the striped rows. */
+.markdown-body table th {
+  background-color: color-mix(in srgb, var(--fgColor-default, #1f2328) 9%, transparent);
+}

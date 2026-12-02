@@ -50,6 +50,11 @@ final class EditorPool {
         editors[ObjectIdentifier(document)]?.textView
     }
 
+    /// The scroll view showing this note's text, if there is one.
+    func scrollView(for document: NoteDocument) -> NSScrollView? {
+        editors[ObjectIdentifier(document)]?.scrollView
+    }
+
     /// Moves to the next (or previous) match of `query` in this note.
     func step(_ matcher: TextMatcher, in document: NoteDocument, forward: Bool) -> Bool {
         editors[ObjectIdentifier(document)]?.step(matcher, forward: forward) ?? false

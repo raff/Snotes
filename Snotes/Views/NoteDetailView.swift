@@ -18,6 +18,7 @@ struct NoteDetailView: View {
     @AppStorage(PreferenceKey.richFontSize) private var richFontSize = EditorStyle.defaultRichFontSize
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
     @AppStorage(PreferenceKey.showsFormatBar) private var showsFormatBar = true
+    @AppStorage(PreferenceKey.showsMarkdownPreview) private var showsMarkdownPreview = true
 
     var body: some View {
         if let document = store.selectedDocument {
@@ -34,22 +35,32 @@ struct NoteDetailView: View {
                             state: editors.status(for: document).format
                         )
                     }
-                    EditorView(
+                    let style = EditorStyle(
+                        fontFamily: fontFamily,
+                        fontSize: fontSize,
+                        allFonts: allFonts,
+                        highlightsCurrentLine: highlightsCurrentLine,
+                        showsLineNumbers: showsLineNumbers,
+                        richFontFamily: richFontFamily,
+                        richFontSize: richFontSize,
+                        tabWidth: tabWidth
+                    )
+                    let editor = EditorView(
                         editors: editors,
                         document: document,
                         revision: document.revision,
                         isLocked: document.isLockedForMissingFonts,
-                        style: EditorStyle(
-                            fontFamily: fontFamily,
-                            fontSize: fontSize,
-                            allFonts: allFonts,
-                            highlightsCurrentLine: highlightsCurrentLine,
-                            showsLineNumbers: showsLineNumbers,
-                            richFontFamily: richFontFamily,
-                            richFontSize: richFontSize,
-                            tabWidth: tabWidth
-                        )
+                        style: style
                     )
+                    if showsMarkdownPreview && NoteFormat(fileExtension: document.url.pathExtension) == .markdown {
+                        HSplitView {
+                            editor.frame(minWidth: 200)
+                            MarkdownPreview(editors: editors, document: document, fontSize: style.richFont.pointSize)
+                                .frame(minWidth: 200)
+                        }
+                    } else {
+                        editor
+                    }
                     if showsStatusBar {
                         StatusBar(status: editors.status(for: document))
                     }

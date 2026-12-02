@@ -13,6 +13,7 @@ enum PreferenceKey {
     static let showsLineNumbers = "editorShowsLineNumbers"
     static let newNotesAreRich = "newNotesAreRich"
     static let showsFormatBar = "showsFormatBar"
+    static let showsMarkdownPreview = "showsMarkdownPreview"
     static let richFontFamily = "richFontFamily"
     static let richFontSize = "richFontSize"
     static let richSystemFontsOnly = "richSystemFontsOnly"
