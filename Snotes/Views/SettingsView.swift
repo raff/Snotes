@@ -13,6 +13,7 @@ struct SettingsView: View {
     @AppStorage(PreferenceKey.showsLineNumbers) private var showsLineNumbers = false
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
     @AppStorage(PreferenceKey.newNotesAreRich) private var newNotesAreRich = false
+    @AppStorage(PreferenceKey.newNoteFormat) private var newNoteFormat = ""
     @AppStorage(PreferenceKey.richFontFamily) private var richFontFamily = EditorStyle.systemMonospaced
     @AppStorage(PreferenceKey.richFontSize) private var richFontSize = EditorStyle.defaultRichFontSize
     @AppStorage(PreferenceKey.richSystemFontsOnly) private var richSystemFontsOnly = false
@@ -59,9 +60,13 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
             Section("Notes") {
-                Picker("New notes are", selection: $newNotesAreRich) {
-                    Text("Plain text").tag(false)
-                    Text("Rich text").tag(true)
+                Picker("New notes are", selection: Binding(
+                    get: { NoteFormat.chosen(setting: newNoteFormat, wasRich: newNotesAreRich) },
+                    set: { newNoteFormat = $0.settingName }
+                )) {
+                    Text("Plain text").tag(NoteFormat.plainText)
+                    Text("Rich text").tag(NoteFormat.richText)
+                    Text("Markdown").tag(NoteFormat.markdown)
                 }
                 .pickerStyle(.segmented)
                 LabeledContent("Notes folder") {

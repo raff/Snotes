@@ -36,6 +36,7 @@ struct NoteCommands: Commands {
     @FocusedValue(\.noteActions) private var actions
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
     @AppStorage(PreferenceKey.newNotesAreRich) private var newNotesAreRich = false
+    @AppStorage(PreferenceKey.newNoteFormat) private var newNoteFormat = ""
     @AppStorage(PreferenceKey.showsFormatBar) private var showsFormatBar = true
     @AppStorage(PreferenceKey.showsMarkdownPreview) private var showsMarkdownPreview = true
 
@@ -72,6 +73,17 @@ struct NoteCommands: Commands {
         action(NoteExport.content(of: document, in: editors.textView(for: document)), note.title)
     }
 
+    /// The formats New Note does not make, with their shortcuts: ⇧⌘N for rich
+    /// (or plain, if rich is the chosen one) and ⌥⌘N for Markdown (or plain,
+    /// if Markdown is).
+    private var otherFormats: [(format: NoteFormat, modifiers: EventModifiers)] {
+        switch NoteFormat.chosen(setting: newNoteFormat, wasRich: newNotesAreRich) {
+        case .plainText: [(.richText, [.command, .shift]), (.markdown, [.command, .option])]
+        case .richText: [(.plainText, [.command, .shift]), (.markdown, [.command, .option])]
+        case .markdown: [(.richText, [.command, .shift]), (.plainText, [.command, .option])]
+        }
+    }
+
     private var selectedNote: Note? {
         store.notes.first { $0.id == store.selection }
     }
@@ -98,17 +110,14 @@ struct NoteCommands: Commands {
                 store.newNote(focusing: editors)
             }
             .keyboardShortcut("n")
-            // The other format from the one New Note makes.
-            Button(newNotesAreRich ? "New Plain Note" : "New Rich Note") {
-                search.query = ""
-                store.newNote(format: newNotesAreRich ? .plainText : .richText, focusing: editors)
+            // The other two formats, each with a shortcut of its own.
+            ForEach(otherFormats, id: \.format) { other in
+                Button("New \(other.format.menuName) Note") {
+                    search.query = ""
+                    store.newNote(format: other.format, focusing: editors)
+                }
+                .keyboardShortcut("n", modifiers: other.modifiers)
             }
-            .keyboardShortcut("n", modifiers: [.command, .shift])
-            Button("New Markdown Note") {
-                search.query = ""
-                store.newNote(format: .markdown, focusing: editors)
-            }
-            .keyboardShortcut("n", modifiers: [.command, .option])
             Menu("Convert to") {
                 Button("Plain Note") { convertSelectedNote(to: .plainText) }
                     .disabled(selectedNote?.format == .plainText)
@@ -250,5 +259,16 @@ extension NoteStore {
             text = view?.textStorage.map(NoteConversion.plainText(of:)) ?? document.text
         }
         convert(id, to: format, contents: Data(text.utf8))
+    }
+}
+
+private extension NoteFormat {
+    /// "Plain", "Rich" or "Markdown", for menu titles.
+    var menuName: String {
+        switch self {
+        case .plainText: "Plain"
+        case .richText: "Rich"
+        case .markdown: "Markdown"
+        }
     }
 }

@@ -128,6 +128,12 @@ lossy. Test with real Word documents before promising any of those.
 - [ ] Two-pane UI like the Mac app, reusing `SnotesCore`
 - [ ] Pick the `Snotes` iCloud Drive folder once and remember it
 - [ ] Editor based on `UITextView`, with its built-in find
+- [ ] Porting notes: `SnotesCore` and the preview page (`Resources/Preview`) carry
+      over. The AppKit parts need UIKit versions: the editor (`NSTextView`,
+      the line-number ruler, `EditorPool`, the format bar), fonts and RTF
+      conversion, the split view (`NSSplitView`; a SwiftUI divider would be
+      portable), and the web view wrapper. On iPad, a toggle between edit and
+      preview may suit better than side by side.
 - [ ] Test change detection and downloading of evicted files
 
 ## Search and export

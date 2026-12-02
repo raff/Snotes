@@ -11,7 +11,9 @@ enum PreferenceKey {
     static let highlightsCurrentLine = "editorHighlightsCurrentLine"
     static let showsStatusBar = "showsStatusBar"
     static let showsLineNumbers = "editorShowsLineNumbers"
+    /// Before Markdown, the choice was only whether new notes were rich.
     static let newNotesAreRich = "newNotesAreRich"
+    static let newNoteFormat = "newNoteFormat"
     static let showsFormatBar = "showsFormatBar"
     static let showsMarkdownPreview = "showsMarkdownPreview"
     static let richFontFamily = "richFontFamily"
@@ -20,9 +22,28 @@ enum PreferenceKey {
 }
 
 extension NoteFormat {
+    /// How the format is named in the settings.
+    var settingName: String {
+        switch self {
+        case .plainText: "plain"
+        case .richText: "rich"
+        case .markdown: "markdown"
+        }
+    }
+
+    /// The format a setting names; the older yes/no choice stands in until one
+    /// has been made.
+    static func chosen(setting: String, wasRich: Bool) -> NoteFormat {
+        allCases.first { $0.settingName == setting } ?? (wasRich ? .richText : .plainText)
+    }
+
     /// The format of a note made with New Note.
     static var preferred: NoteFormat {
-        UserDefaults.standard.bool(forKey: PreferenceKey.newNotesAreRich) ? .richText : .plainText
+        let defaults = UserDefaults.standard
+        return chosen(
+            setting: defaults.string(forKey: PreferenceKey.newNoteFormat) ?? "",
+            wasRich: defaults.bool(forKey: PreferenceKey.newNotesAreRich)
+        )
     }
 }
 
