@@ -13,4 +13,8 @@ offline. Nothing here is loaded from the network at run time.
 | highlight.js (`@highlightjs/cdn-assets`, github styles) | 11.10.0 | BSD-3-Clause |
 | github-markdown-css | 5.8.1 | MIT |
 
+The licenses of all of them are in `THIRD-PARTY-NOTICES.md`, at the top of the
+repository and inside the app. The KaTeX fonts are under the SIL Open Font
+License, not MIT.
+
 The page itself is `../index.html`, `../preview.js` and `../preview.css`.
