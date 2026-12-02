@@ -1,9 +1,13 @@
-# Snotes — design (v1)
+# Snotes — design
 
 A macOS notes/snippets app: list of notes on the left, editor on the right.
 No Save dialogs. Notes are ordinary files in iCloud Drive.
 
-Status: **v1 implemented** (see the checklist in the roadmap). Later features are tracked in [ROADMAP.md](ROADMAP.md).
+Status: **v1 implemented**, and since then rich text, Markdown with a preview,
+export and import, regular-expression search and signed builds (sections 7 to
+10). The checklist and what is next are in [ROADMAP.md](ROADMAP.md).
+
+Sections 1 to 6 describe v1, and are corrected where later work changed them.
 
 ## 1. Scope
 
@@ -18,6 +22,10 @@ In v1:
 
 Not in v1: rich text, Markdown preview, line numbers, folders/tags, multiple
 windows, iPad. v1 should not make any of these harder to add.
+
+Added since: rich text, Markdown with a preview, line numbers, export, import
+and printing (sections 7 to 9). Folders/tags and multiple windows are not
+planned; an iPad app is a maybe.
 
 "Sharing" means syncing between the owner's own Macs (and later an iPad), not
 collaborating with other people.
@@ -39,7 +47,8 @@ collaborating with other people.
 
 | Action | How |
 |---|---|
-| New note | ⌘N or `+`. Selects the note, cursor in editor |
+| New note | ⌘N or `+`. Selects the note, cursor in editor. ⌘N makes the kind chosen in Settings; ⇧⌘N and ⌥⌘N make the other two (section 7) |
+| Convert | File > Convert to > Plain, Rich or Markdown Note, or the context menu (section 7) |
 | Rename | Click the title in the top bar, which is the only title shown. Return in the sidebar, the context menu or File > Rename put the cursor there. Return applies, Esc cancels |
 | Delete | ⌘⌫ with the sidebar focused, the context menu (which shows the shortcut) or File > Move to Trash. No confirmation |
 | Favorite | ⌘D with the sidebar focused, the context menu or File > Add to Favorites |
@@ -48,6 +57,9 @@ collaborating with other people.
 | Step through search results | ⌃⌘G / ⌃⇧⌘G: next / previous match, moving on to the next note of the results (wrapping) when the open one has no more |
 | Search all notes | ⇧⌘F focuses the sidebar field. ↑ ↓ move through results, Return goes to the match, Esc clears. A new note also clears it |
 | Show in Finder | Context menu |
+| Format (rich notes) | The Format menu and the format bar above the text (section 7) |
+| Markdown preview | ⌥⌘P, View > Hide/Show Markdown Preview, or the toolbar button (section 8) |
+| Export, print | File > Export as PDF…, Export as HTML…, Print… (⌘P) (section 9) |
 | Import | Drop a text file on the list or on a note (asks copy or move; ⌥ copies); drop text on the list for a new note |
 
 - There is no "open" or "closed" state (unlike BBEdit's open-documents list):
@@ -70,14 +82,19 @@ collaborating with other people.
 |---|---|---|
 | Theme | System, light, dark. Applies to every window | System |
 | Status bar | Shown or hidden, also with View > Show/Hide Status Bar (⌘/) | Shown |
-| Font | System monospaced or an installed fixed-width family | System monospaced |
+| Font | System monospaced or an installed fixed-width family (any family with Show all fonts) | System monospaced |
 | Font size | 9–36 pt | 13 |
 | Tab width | 1–16 widths of a space | 8 |
+| Highlight current line | On or off | Off |
+| Show line numbers | On or off (plain and Markdown notes) | Off |
+| Rich notes: font, size | For new rich notes and text with no font of its own; optionally only the fonts that come with macOS | System, 14 |
+| New notes are | Plain text, rich text or Markdown | Plain text |
 
 - Settings are kept per Mac and apply to all notes at once. Font and tab width
   change only how text is shown, never the file.
-- The plain-text editor offers fixed-width fonts only, so that columns line up.
-  A chosen font that is no longer installed falls back to the system one.
+- The plain-text editor offers fixed-width fonts only (unless Show all fonts is
+  on), so that columns line up. A chosen font that is no longer installed falls
+  back to the system one.
 - The status bar shows the line and column of the cursor (the start of a
   selection), counting a tab as one column, and the characters and words in the
   note. Characters include spaces and line breaks. Counting runs in the
@@ -88,12 +105,15 @@ collaborating with other people.
 | Choice | Reason |
 |---|---|
 | Swift, SwiftUI for the window and sidebar | Little code for a standard Mac layout |
-| AppKit `NSTextView` for the editor | Find bar, undo, spell check, and later rich text and rich paste come built in. SwiftUI's `TextEditor` offers much less control |
+| AppKit `NSTextView` for the editor | Find bar, undo, spell check, rich text and rich paste come built in. SwiftUI's `TextEditor` offers much less control |
+| `WKWebView` for the Markdown preview | Math, GitHub-style tables, task lists and colored code need a real renderer. Foundation's Markdown parser lays nothing out, and macOS has no LaTeX engine (section 8) |
+| AppKit `NSSplitView` for editor and preview | SwiftUI's `HSplitView` cannot set or report the divider's position (section 8) |
 | Minimum macOS 14, universal binary | Modern SwiftUI; runs on Intel and Apple silicon |
 | XcodeGen (`project.yml`) | Project file is generated and reviewable |
-| Not sandboxed in v1 | Can use a normal iCloud Drive folder with no iCloud entitlement or provisioning |
+| Not sandboxed | Can use a normal iCloud Drive folder with no iCloud entitlement or provisioning. The App Store would need it (see the roadmap) |
 
-No third-party dependencies.
+No third-party Swift dependencies. The Markdown preview bundles JavaScript
+libraries, listed in `THIRD-PARTY-NOTICES.md` (section 8).
 
 ## 4. Storage
 
@@ -102,12 +122,14 @@ Default folder: `iCloud Drive/Snotes`
 Settings. If iCloud Drive is unavailable on first launch, offer `~/Documents/Snotes`.
 If the chosen folder later goes missing, show an error; never switch silently.
 
-**One note = one file. The filename is the title, and `.txt` is omitted.**
+**One note = one file. The filename is the title, and `.txt`, `.rtf` and `.md` are omitted.**
 
 ```
 Snotes/                      Shown as
   Shopping list.txt          Shopping list
   Untitled 1.txt             Untitled 1
+  Meeting.rtf                Meeting
+  Readme.md                  Readme
   overrides.js               overrides.js
   Makefile                   Makefile
 ```
@@ -119,15 +141,16 @@ Snotes/                      Shown as
 - No database, so notes stay readable in Finder, other editors and on iPhone
   via Files. The one exception to "only notes in the folder" is the list of
   favorites, below.
-- Extension decides the format. In v1 everything is edited as plain text (an
-  `.rtf` file shows its source); rich text and Markdown support come later.
-- UTF-8 only. Line endings and a byte order mark are preserved. A file that is
+- Extension decides the format: `.rtf` is a rich note, `.md` a Markdown note,
+  and anything else is plain text (sections 7 and 8). Markdown notes are edited
+  as plain text.
+- Plain and Markdown notes are UTF-8 only. Line endings and a byte order mark are preserved. A file that is
   not UTF-8 text (an image, for example), or is over 10 MB, is listed but cannot
   be edited, and is never rewritten.
 - New note number = highest existing `Untitled N` + 1.
 - Renaming renames the file. If the new title ends in an extension (a final dot
   followed by at least one letter and no spaces), it is used as typed; otherwise
-  `.txt` is added. So `run.sh` stays `run.sh`, and `Plan v1.5` is saved as
+  `.txt` is added (`.rtf` for a rich note, `.md` for a Markdown one). So `run.sh` stays `run.sh`, and `Plan v1.5` is saved as
   `Plan v1.5.txt`. A file that had no extension, such as `Makefile`, stays
   without one.
 - `/` and `:` are replaced with `-`; leading dots are removed; empty titles are
@@ -212,7 +235,7 @@ a download, so quitting does not either.
 - **All notes:** case- and diacritic-insensitive match (or, with Regular
   Expression chosen in the search field's menu, a pattern: case-insensitive,
   `^` and `$` at line ends) of the whole query on
-  title and body (text files only). The sidebar shows matches in list order with
+  title and body (text files, and the text of rich notes). The sidebar shows matches in list order with
   a one-line excerpt, and the first match is highlighted in the open note.
   The open note stays open even when it is not among the results.
 - Files are read in the background and cached until their size or modification
@@ -223,39 +246,144 @@ a download, so quitting does not either.
 - Every query scans all notes. Adequate for thousands of small notes; add an
   index only if it becomes slow.
 
-## 7. Structure
+## 7. Note formats and rich text
+
+`NoteFormat` has three cases: plain text (`.txt`, and any extension nothing
+else claims), rich text (`.rtf`) and Markdown (`.md`). Each note has one format,
+given by its extension.
+
+- **New notes.** ⌘N makes the kind chosen in Settings. The other two kinds are
+  in the File menu: with plain chosen, ⇧⌘N is rich and ⌥⌘N is Markdown; with
+  rich chosen, ⇧⌘N is plain and ⌥⌘N is Markdown; with Markdown chosen, ⇧⌘N is
+  rich and ⌥⌘N is plain. (The setting replaced an earlier plain/rich yes/no,
+  which still applies until a choice is made.)
+- **Converting** (File > Convert to, or the sidebar's context menu) makes a new
+  file in the other format, moves the original to the Trash, and keeps the
+  note's place among the favorites. Between plain and Markdown only the
+  extension changes. From rich, formatting is lost, so it asks first, and lists
+  are written out with typed markers.
+- **Rich notes** are RTF files edited in an `NSTextView` in rich mode. A format
+  bar and a Format menu offer bold, italic, underline, fonts, colors,
+  alignment, bulleted and numbered lists with nesting, indent and links (⌘K
+  adds one, ⌘-click opens it, since a plain click must place the cursor). Return
+  continues a list and ends it on an empty item. Text with no color of its own
+  follows the theme, and that color is left out of the saved file. Pasting
+  keeps formatting (⌥⇧⌘V matches the style around it).
+- **Fonts a rich note uses that are not installed here:** the note opens
+  read-only with a notice and "Edit Anyway", because saving would replace them
+  with similar fonts, on every Mac.
+- **Known gaps.** A list started on the last empty line shows no bullet until
+  text is typed. A note with a table is laid out by the older text engine, which
+  draws no list markers, so its lists are typed markers.
+
+## 8. Markdown
+
+A `.md` note is a plain-text note with a preview beside the editor. The preview
+is shown or hidden with ⌥⌘P, the View menu or the toolbar button, for all
+Markdown notes at once.
+
+- **Rendering.** A `WKWebView` shows a page kept in the app's resources
+  (`Resources/Preview`), served under its own URL scheme, `snotes-preview`, by
+  `PreviewResources`. It uses markdown-it with task-list, definition-list and
+  footnote plugins, KaTeX for math, highlight.js for fenced code, and GitHub's
+  stylesheet, so it follows the app's light or dark theme. The math rule takes
+  `$…$` and `$$…$$` out before Markdown can change them (`\\` and `_` mean other
+  things there); a `$` pair with spaces inside must look like TeX, so "$5 and
+  $6" stays text. Headings get GitHub-style ids, so `#heading` links work.
+- **Line breaks.** A single newline inside a paragraph is a line break, as in a
+  GitHub comment, and not a space as in strict CommonMark.
+- **Safety.** Raw HTML in a note is shown, but a content security policy with a
+  nonce made up for each web view lets only the app's own scripts run. Links open
+  in the browser (those within the page are followed). Images load from `https`
+  addresses; images next to the note (relative paths) and plain `http` ones do
+  not.
+- **Following the editor.** After an edit, the preview waits 0.15 s and then
+  receives the whole text; the first time it does not wait. It scrolls to the
+  same relative position as the editor.
+- **Layout.** `MarkdownSplitView` holds the editor and the preview in an
+  `NSSplitView`, with `MarkdownSplitCoordinator` looking after the divider. It
+  starts at half the width, remembers where it was dragged (one proportion for
+  all notes, saved only for a drag), keeps at least 200 pt for each pane, and
+  keeps the proportions when the window is resized. With the preview hidden, the
+  preview is taken out of the split view, since a hidden pane's divider would
+  still be drawn.
+- **Libraries.** Copied unchanged into `Resources/Preview/lib` (versions in its
+  README) so that nothing is fetched at run time. Their licenses are in
+  `THIRD-PARTY-NOTICES.md`, which is also inside the app, with a short list in
+  the About window (`Resources/Credits.html`). The KaTeX fonts are under the SIL
+  Open Font License, not MIT.
+- **Not done.** Relative images; exporting or printing the rendered preview
+  (export gives the Markdown source, section 9).
+
+## 9. Export, import and printing
+
+- **Export and print** (File menu; Print is ⌘P). A plain or Markdown note is
+  printed or saved as its text, in a monospaced font; for a Markdown note that is
+  the source, not the preview. A rich note keeps its formatting, and links in the
+  HTML. Pages are laid out with the older text engine, since only it draws
+  tables, and are always black on white.
+- **Import.** Dropping a text file on the sidebar or a note asks whether to copy
+  or move it (⌥ copies without asking). Any file whose content is text counts,
+  whatever its extension; an `.rtf` file must be valid RTF. One file at a time.
+  Text dropped on the sidebar becomes a new note: rich if it has styling (bold, a
+  link, a color, a list), otherwise in the chosen format. Text dropped into a
+  note is inserted there.
+
+## 10. Building and distribution
+
+- `make` builds a universal app signed to run locally (ad hoc). `make release`
+  signs with a Developer ID Application certificate and the hardened runtime,
+  submits it to Apple's notary service, staples the ticket and zips the result.
+  Xcode's debugging entitlement (`get-task-allow`) is switched off for it, since
+  notarization rejects it.
+- The signing identity and team come from the keychain and are written to
+  `local.mk`, which is not in git (`make local.mk`). The notarization password is
+  in a `notarytool` keychain profile, made once by hand; nothing secret is in the
+  repository.
+- An App Store version would need sandboxing, with the notes folder chosen once
+  and remembered, as planned for the iPad app.
+
+## 11. Structure
 
 ```
 SnotesCore/          Swift package, shared with a future iPad app
-  Sources/SnotesCore/  Note, NoteName, NoteFolder (listing), FolderLocator, NoteStore,
-                       NoteDocument (autosave, conflicts), SaveSchedule,
-                       NoteFile (coordinated I/O), TextFileFormat,
-                       NoteSearch, TextSearch, NoteTextCache, TextStatistics,
-                       FolderWatcher, FileSystem, ConflictCopy, ConflictResolver,
-                       FavoritesFile
+  Sources/SnotesCore/  Note (and NoteFormat), NoteName, NoteFolder (listing),
+                       FolderLocator, NoteStore (+Favorites), NoteDocument
+                       (autosave, conflicts), SaveSchedule, NoteFile (coordinated
+                       I/O), TextFileFormat, RichText, NoteSearch, TextSearch,
+                       NoteTextCache, TextStatistics, FolderWatcher, FileSystem,
+                       ConflictCopy, ConflictResolver, FavoritesFile
   Tests/
 Snotes/              Mac app
   App/                 SnotesApp, AppDelegate (save on quit, focus loss, sleep),
-                       NoteCommands (menus), Preferences
+                       NoteCommands (menus), Preferences, NoteExport, NoteImport,
+                       FolderPicker
   Editor/              NoteEditor (one NSTextView per note), EditorPool,
-                       EditorStatus
+                       EditorStatus, NoteTextView, RichFormatting,
+                       NoteConversion, LineNumberRuler, PreviewResources
   Views/               ContentView, SidebarView, NoteDetailView, TitleField,
-                       EditorView, StatusBar, SearchField, SettingsView
+                       EditorView, FormatBar, StatusBar, SearchField,
+                       SettingsView, MarkdownPreview, MarkdownSplitView,
+                       MarkdownSplitCoordinator
+Resources/           Preview/ (the Markdown preview page and its libraries),
+                     Credits.html (About window)
 scripts/              make-icon.swift (draws the app icon)
 project.yml           XcodeGen project definition
-Makefile              build, test, install
+Makefile              build, test, install, release
+THIRD-PARTY-NOTICES.md  licenses of the bundled preview libraries
 ```
 
 Rules that keep later features cheap:
 
-1. `SnotesCore` imports neither SwiftUI, AppKit nor UIKit, and is unit-tested
-   against temporary folders.
+1. `SnotesCore` imports no SwiftUI. Only `RichText`, which reads RTF, uses AppKit
+   (or UIKit on iOS, through `canImport`). It is unit-tested against temporary
+   folders.
 2. All format-specific loading, saving and editor setup goes through
-   `NoteFormat`. v1 has one case, `plainText`.
+   `NoteFormat`: `plainText`, `richText` and `markdown`.
 3. The editor holds text storage and an undo history **per note**, so switching
    notes never mixes undo stacks.
 
-## 8. Build order
+## 12. Build order (v1)
 
 1. Skeleton app, folder setup, listing notes. Confirm iCloud Drive access
    (macOS may ask for permission once).
@@ -266,15 +394,18 @@ Rules that keep later features cheap:
    versions, renames, and loading evicted files without blocking the window.
 5. Find bar and global search.
 
-## 9. Testing
+## 13. Testing
 
 - Unit: naming, title sanitising, collisions, save timing, every row of the
-  conflict table, search matching.
+  conflict table, search matching, note formats and conversion between them.
+- The Markdown preview page and the split view are checked by hand: rendering a
+  sample document (tables, task lists, math, code, definition lists, images),
+  dragging the divider, hiding and showing the preview.
 - Manual: type then quit immediately; edit the same note on two Macs while one
   is offline; edit a file in another editor while it is open; evict a file with
   "Remove Download" and open and search it.
 
-## 10. Decisions
+## 14. Decisions
 
 | Date | Decision |
 |---|---|
@@ -282,3 +413,9 @@ Rules that keep later features cheap:
 | 2026-11-30 | Line numbers are not in v1 |
 | 2026-11-30 | iPad is wanted later, with a similar two-pane UI; not in v1. iPhone is not a priority |
 | 2026-12-01 | Favorites can be reordered and sync between Macs through a hidden file; other notes stay sorted by title |
+| 2026-12-01 | Rich notes are `.rtf` files, one format per note, changed only by an explicit Convert. Plain and Markdown differ only by extension |
+| 2026-12-01 | Markdown notes are `.md` files edited as plain text. The preview is a web view with bundled markdown-it, KaTeX and highlight.js: Foundation's parser has no task lists, definition lists or math, and macOS has no LaTeX renderer. GitHub-flavored Markdown is the target, including for pasting into Confluence and Jira |
+| 2026-12-01 | A newline inside a Markdown paragraph is a line break in the preview |
+| 2026-12-01 | Editor and preview sit in an AppKit `NSSplitView`; SwiftUI's `HSplitView` cannot set or report the divider. One remembered proportion for all notes |
+| 2026-12-01 | Releases are signed with Developer ID and notarized by `make release`. Nothing secret is in the repository |
+| 2026-12-01 | Bundled libraries come with their licenses (`THIRD-PARTY-NOTICES.md`, also in the app and the About window) |

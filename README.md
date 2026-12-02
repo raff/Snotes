@@ -1,34 +1,45 @@
 # Snotes
 
-A small notes and snippets app for macOS: a list of notes on the left, a
-plain-text editor on the right, and no Save dialogs. Notes are ordinary files in
-iCloud Drive.
+A small notes and snippets app for macOS: a list of notes on the left, an
+editor on the right, and no Save dialogs. A note can be plain text, rich text or
+Markdown, and is an ordinary file (`.txt`, `.rtf` or `.md`) in iCloud Drive.
 
-**Status: early development.** The first version's features are in place: create,
-edit, search, rename and delete notes, and follow changes from iCloud. It has
-had little use between real Macs so far.
+**Status: working, still young.** Syncing between two Macs through iCloud Drive
+has been tested, and release builds are signed and notarized. An iPad app is a
+maybe; see the [roadmap](ROADMAP.md).
 
 ## Features
 
-- New note with ⌘N, named `Untitled {n}`
+- Three kinds of note: plain text, rich text and Markdown. ⌘N makes a note of
+  the kind chosen in Settings, ⇧⌘N and ⌥⌘N the other two. A note can be converted
+  to another kind (File > Convert to, or right-click in the list)
 - Autosave while typing, when switching notes and on quit
 - Rename by editing the title in the top bar; ⌘⌫ in the list moves a note to
   the Trash
 - Favorite notes stay on top (⌘D), in the order you choose: drag them or use
   ⌃⌘↑ and ⌃⌘↓
-- Find and replace in a note (⌘F, ⌥⌘F) and search across all notes (⇧⌘F)
+- Find and replace in a note (⌘F, ⌥⌘F) and search across all notes (⇧⌘F),
+  optionally with a regular expression
 - One file per note in `iCloud Drive/Snotes`, or a folder you choose in Settings
-- Any file extension; only `.txt` is hidden in the note list
-- Light, dark or system theme; choice of fixed-width font, size and tab width
+- Any file extension; `.txt`, `.rtf` and `.md` are hidden in the note list
+- Light, dark or system theme; choice of fonts, size and tab width; optional
+  line numbers and current-line highlight; sort by title, modified or created
 - Status bar with line, column, character and word counts (⌘/)
+- Rich notes: fonts, styles, colors, alignment, nested lists and links, with a
+  format bar; pasted text keeps its formatting (⌥⇧⌘V pastes as plain text)
+- Markdown notes: a preview beside the editor (⌥⌘P shows or hides it) that
+  follows your typing and scrolling. It renders GitHub-style Markdown: tables,
+  task lists, footnotes, definition lists, images, math and syntax-colored code
+- Export a note as PDF or HTML, and print it
+- Drag a text file onto the list to import it
 - Text is never altered behind your back: no smart quotes, smart dashes or
   auto-correction
 - Changes from other Macs or programs appear while the app is open
 - Nothing is overwritten: if a note changes in two places, both versions are
   kept, one as a conflict copy
 
-Rich text, Markdown preview and an iPad app are planned. See
-the [roadmap](ROADMAP.md) and the [design notes](DESIGN.md).
+See the [roadmap](ROADMAP.md) for what is planned and the
+[design notes](DESIGN.md) for how it works.
 
 ## Requirements
 
@@ -53,13 +64,29 @@ make install      # builds, then copies Snotes.app to /Applications
 | `make install` | Builds and copies it to `/Applications` |
 | `make test` | Runs the tests |
 | `make icon` | Redraws the app icon from `scripts/make-icon.swift` |
+| `make release` | Builds with a Developer ID signature, notarizes and staples it, and zips it to `build/Snotes.zip` |
 | `make clean` | Removes build output and the generated Xcode project |
 
 Quit Snotes before installing. Use `make install INSTALL_DIR=~/Applications` to
 install somewhere else.
 
-The app is signed to run locally only: it is meant to be built on the Mac that
-runs it, and macOS may ask for folder access again after a rebuild.
+`make`, `make run` and `make install` sign the app to run locally only: it is
+meant to be built on the Mac that runs it, and macOS may ask for folder access
+again after a rebuild.
+
+### Release build
+
+`make release` needs a Developer ID Application certificate in your keychain and
+a notarization profile, made once with your own Apple ID and an app-specific
+password:
+
+```sh
+xcrun notarytool store-credentials "snotes" --apple-id <you@example.com> --team-id <TEAMID>
+make release
+```
+
+Your certificate and team are found in the keychain and written to `local.mk`,
+which is not in git (`make local.mk` writes it by itself, and you can edit it).
 
 ## Development
 
@@ -83,11 +110,13 @@ open -n path/to/Snotes.app --args -notesFolderPath /path/to/folder
 | Path | Contents |
 |---|---|
 | `SnotesCore/` | Swift package: notes, storage and autosave, with no UI code |
-| `Snotes/` | The Mac app (SwiftUI, with an AppKit text view as the editor) |
+| `Snotes/` | The Mac app (SwiftUI, with AppKit text views as the editors) |
+| `Resources/Preview/` | The Markdown preview page, with its bundled libraries (see [notices](THIRD-PARTY-NOTICES.md)) |
 | `project.yml` | XcodeGen project definition |
 | `Makefile` | Build, test and install commands |
 | `scripts/` | The script that draws the app icon |
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The libraries bundled for the Markdown preview have their own
+licenses, in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
