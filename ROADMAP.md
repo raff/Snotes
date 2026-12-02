@@ -127,6 +127,8 @@ lossy. Test with real Word documents before promising any of those.
       Search all notes only; the in-note Find bar is the system's.
 - [x] Export a note: PDF and HTML, and Print (File menu). Plain notes print in a
       monospaced font; rich notes keep their formatting, and links in HTML.
+- [ ] Keyboard shortcuts for Export as PDF and Export as HTML, if they would be
+      used (only Print has one, ⌘P)
 
 ## Distribution
 
