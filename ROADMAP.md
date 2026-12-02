@@ -7,8 +7,7 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 1. ~~Regular expression search~~ (done)
 2. ~~Export a note as PDF or HTML~~ (done)
 3. Verify between two Macs (see v1), when both are at hand
-4. Signed and notarized builds (see Distribution; the Apple Developer account
-   is there)
+4. ~~Signed and notarized builds~~ (done: `make release`)
 5. Markdown (see v4)
 6. Syntax highlighting, for the occasional snippet: not a programmer's editor
    (see Nice to have)
@@ -132,7 +131,9 @@ lossy. Test with real Word documents before promising any of those.
 
 ## Distribution
 
-- [ ] Signed and notarized builds, so the app opens without warnings
+- [x] Signed and notarized builds, so the app opens without warnings: `make release`
+      (Developer ID, hardened runtime; needs the `snotes` notarytool keychain
+      profile, see the Makefile)
 - [ ] App Store, which needs sandboxing (the folder is chosen once and
       remembered, as planned for the iPad app)
 
