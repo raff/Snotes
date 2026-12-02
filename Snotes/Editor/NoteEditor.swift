@@ -150,28 +150,28 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
     ///
     /// - Parameter forFind: also make it the text that ⌘G and ⌘F look for.
     /// - Parameter last: select the last match instead.
-    func reveal(_ query: String, forFind: Bool, last: Bool = false) {
-        let text = textView.string
-        guard let match = last
-            ? TextSearch.lastMatch(of: query, in: text)
-            : TextSearch.firstMatch(of: query, in: text)
+    func reveal(_ matcher: TextMatcher, forFind: Bool, last: Bool = false) {
+        let text = textView.string as NSString
+        let whole = NSRange(location: 0, length: text.length)
+        guard let range = last
+            ? matcher.lastMatch(in: text, range: whole)
+            : matcher.firstMatch(in: text, range: whole)
         else { return }
-        show(NSRange(match, in: text), forFind: forFind)
+        show(range, forFind: forFind)
     }
 
-    /// Selects the match of `query` after (or before) the selection. False if
-    /// there is none.
-    func step(_ query: String, forward: Bool) -> Bool {
+    /// Selects the match after (or before) the selection. False if there is
+    /// none.
+    func step(_ matcher: TextMatcher, forward: Bool) -> Bool {
         let text = textView.string as NSString
         let selected = textView.selectedRange()
-        let options: NSString.CompareOptions = forward
-            ? [.caseInsensitive, .diacriticInsensitive]
-            : [.caseInsensitive, .diacriticInsensitive, .backwards]
-        let area = forward
-            ? NSRange(location: NSMaxRange(selected), length: text.length - NSMaxRange(selected))
-            : NSRange(location: 0, length: selected.location)
-        let found = text.range(of: query, options: options, range: area)
-        guard found.location != NSNotFound else { return false }
+        let found = forward
+            ? matcher.firstMatch(
+                in: text,
+                range: NSRange(location: NSMaxRange(selected), length: text.length - NSMaxRange(selected))
+            )
+            : matcher.lastMatch(in: text, range: NSRange(location: 0, length: selected.location))
+        guard let found else { return false }
         show(found, forFind: true)
         return true
     }

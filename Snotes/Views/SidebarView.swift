@@ -75,39 +75,52 @@ struct SidebarView: View {
             return .handled
         }
         .focusedValue(\.noteActions, actions)
-        .overlay {
-            if search.isActive {
-                if search.results.isEmpty {
-                    Text(search.isSearching ? "Searching…" : "No Results")
-                        .foregroundStyle(.secondary)
-                }
-            } else if store.notes.isEmpty {
-                Text("No Notes").foregroundStyle(.secondary)
-            }
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            SearchField(
-                query: $search.query,
-                wantsFocus: $wantsSearchFocus,
-                move: move,
-                submit: submit,
-                cancel: focusEditor
-            )
-            .padding(.horizontal, 10)
-            .padding(.bottom, 6)
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if search.isActive && search.notDownloadedCount > 0 {
-                Text("Not downloaded from iCloud, so searched by title only: \(search.notDownloadedCount)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(8)
-            }
-        }
+        .overlay { emptyListMessage }
+        .safeAreaInset(edge: .top, spacing: 0) { searchField }
+        .safeAreaInset(edge: .bottom, spacing: 0) { notDownloadedNotice }
         .onChange(of: store.notes) { search.update() }
         // A half-typed query must not become the text that Find looks for.
         .onChange(of: search.query) { reveal(forFind: false) }
+        .onChange(of: search.isRegex) { reveal(forFind: false) }
         .onChange(of: store.selection) { reveal(forFind: true) }
+    }
+
+    @ViewBuilder private var emptyListMessage: some View {
+        if search.isActive {
+            if search.results.isEmpty {
+                Text(emptyResultsMessage).foregroundStyle(.secondary)
+            }
+        } else if store.notes.isEmpty {
+            Text("No Notes").foregroundStyle(.secondary)
+        }
+    }
+
+    private var searchField: some View {
+        @Bindable var search = search
+        return SearchField(
+            query: $search.query,
+            isRegex: $search.isRegex,
+            wantsFocus: $wantsSearchFocus,
+            move: move,
+            submit: submit,
+            cancel: focusEditor
+        )
+        .padding(.horizontal, 10)
+        .padding(.bottom, 6)
+    }
+
+    @ViewBuilder private var notDownloadedNotice: some View {
+        if search.isActive && search.notDownloadedCount > 0 {
+            Text("Not downloaded from iCloud, so searched by title only: \(search.notDownloadedCount)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(8)
+        }
+    }
+
+    private var emptyResultsMessage: String {
+        if let error = search.patternError { return error }
+        return search.isSearching ? "Searching…" : "No Results"
     }
 
     private func noteRow(_ row: Row) -> some View {
@@ -163,11 +176,12 @@ struct SidebarView: View {
 
     /// Highlights the search text in the open note.
     private func reveal(forFind: Bool) {
-        guard search.isActive, let document = store.selectedDocument else {
+        guard search.isActive, let matcher = search.matcher,
+              let document = store.selectedDocument else {
             editors.cancelReveal()
             return
         }
-        editors.reveal(search.query, in: document, forFind: forFind)
+        editors.reveal(matcher, in: document, forFind: forFind)
     }
 
     private func move(by offset: Int) {

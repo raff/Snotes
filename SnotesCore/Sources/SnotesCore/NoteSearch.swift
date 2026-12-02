@@ -17,6 +17,17 @@ public final class NoteSearch {
         didSet { if query != oldValue { update() } }
     }
 
+    /// Read the query as a regular expression.
+    public var isRegex = false {
+        didSet { if isRegex != oldValue { update() } }
+    }
+
+    /// What the current query looks for, or nil if there is none or it is not a
+    /// valid pattern.
+    public private(set) var matcher: TextMatcher?
+    /// Set when the query is a pattern that cannot be used.
+    public private(set) var patternError: String?
+
     /// Matches in the order of the note list.
     public private(set) var results: [SearchHit] = []
     public private(set) var isSearching = false
@@ -49,10 +60,24 @@ public final class NoteSearch {
             results = []
             notDownloadedCount = 0
             isSearching = false
+            matcher = nil
+            patternError = nil
             return
         }
+        let matcher: TextMatcher
+        do {
+            matcher = try TextMatcher(query: query, isRegex: isRegex)
+        } catch {
+            results = []
+            notDownloadedCount = 0
+            isSearching = false
+            self.matcher = nil
+            patternError = "Not a valid pattern."
+            return
+        }
+        self.matcher = matcher
+        patternError = nil
         isSearching = true
-        let query = query
         let notes = store.notes
         // Unsaved edits are newer than the files.
         let unsaved = store.unsavedTexts
@@ -70,7 +95,7 @@ public final class NoteSearch {
                         } else {
                             await read(note.url)
                         }
-                        let hit = Self.hit(query, note: note, content: content)
+                        let hit = Self.hit(matcher, note: note, content: content)
                         return (index, hit, content == .notDownloaded)
                     }
                 }
@@ -97,16 +122,16 @@ public final class NoteSearch {
     }
 
     private nonisolated static func hit(
-        _ query: String,
+        _ matcher: TextMatcher,
         note: Note,
         content: SearchableText
     ) -> SearchHit? {
         var excerpt: Excerpt?
         if case .text(let text) = content,
-           let match = TextSearch.firstMatch(of: query, in: text) {
+           let match = matcher.firstMatch(in: text) {
             excerpt = TextSearch.excerpt(of: text, around: match)
         }
-        guard excerpt != nil || TextSearch.firstMatch(of: query, in: note.title) != nil else {
+        guard excerpt != nil || matcher.firstMatch(in: note.title) != nil else {
             return nil
         }
         return SearchHit(id: note.id, title: note.title, excerpt: excerpt)

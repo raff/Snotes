@@ -164,3 +164,85 @@ struct NoteSearchTests {
         #expect(search.results.map(\.title) == ["banana"])
     }
 }
+
+struct TextMatcherTests {
+    @Test func plainWordsIgnoreCaseAndDiacritics() throws {
+        let matcher = try TextMatcher(query: "cafe", isRegex: false)
+
+        #expect(matcher.firstMatch(in: "un CAFÉ au lait") != nil)
+        #expect(matcher.firstMatch(in: "a.c") == nil)
+    }
+
+    @Test func plainWordsAreNotPatterns() throws {
+        let matcher = try TextMatcher(query: "a.c", isRegex: false)
+
+        #expect(matcher.firstMatch(in: "abc") == nil)
+        #expect(matcher.firstMatch(in: "a.c") != nil)
+    }
+
+    @Test func aPatternMatchesAsARegularExpression() throws {
+        let matcher = try TextMatcher(query: #"\d{3}-\d{4}"#, isRegex: true)
+        let text = "call 555-1234 now"
+        let match = try #require(matcher.firstMatch(in: text))
+
+        #expect(text[match] == "555-1234")
+    }
+
+    @Test func aPatternIgnoresCaseAndAnchorsToLines() throws {
+        let matcher = try TextMatcher(query: "^todo", isRegex: true)
+
+        #expect(matcher.firstMatch(in: "x\nTODO later") != nil)
+        #expect(matcher.firstMatch(in: "a todo") == nil)
+    }
+
+    @Test func aBadPatternIsAnError() {
+        #expect(throws: (any Error).self) { try TextMatcher(query: "(", isRegex: true) }
+        #expect(throws: Never.self) { try TextMatcher(query: "(", isRegex: false) }
+    }
+
+    @Test func aPatternThatMatchesNothingFindsNothing() throws {
+        let matcher = try TextMatcher(query: "x*", isRegex: true)
+
+        #expect(matcher.firstMatch(in: "abc") == nil)
+        #expect(matcher.firstMatch(in: "abxc") != nil)
+    }
+
+    @Test func findsTheLastMatchOfAPattern() throws {
+        let matcher = try TextMatcher(query: "[a-z]+", isRegex: true)
+        let text = "one two three"
+        let last = try #require(matcher.lastMatch(in: text as NSString, range: NSRange(location: 0, length: 13)))
+
+        #expect((text as NSString).substring(with: last) == "three")
+    }
+}
+
+@MainActor
+struct RegexSearchTests {
+    @Test func searchReadsThePatternAndReportsABadOne() async throws {
+        let home = try TemporaryDirectory()
+        let folder = try home.directory("notes")
+        try home.file("notes/a.txt", "order 4521 shipped")
+        try home.file("notes/b.txt", "no digits")
+        let store = NoteStore(
+            locator: FolderLocator(homeDirectory: home.url),
+            defaults: try #require(UserDefaults(suiteName: UUID().uuidString))
+        )
+        store.choose(folder: folder)
+        let search = NoteSearch(store: store)
+        search.isRegex = true
+
+        search.query = #"\d{4}"#
+        await search.task?.value
+        #expect(search.results.map(\.title) == ["a"])
+        #expect(search.patternError == nil)
+
+        search.query = "(["
+        await search.task?.value
+        #expect(search.results.isEmpty)
+        #expect(search.patternError != nil)
+
+        search.isRegex = false
+        await search.task?.value
+        #expect(search.patternError == nil)
+    }
+}

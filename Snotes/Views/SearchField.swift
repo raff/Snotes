@@ -4,6 +4,8 @@ import SwiftUI
 /// The search field above the note list.
 struct SearchField: NSViewRepresentable {
     @Binding var query: String
+    /// Read the query as a regular expression.
+    @Binding var isRegex: Bool
     /// Set to true to put the cursor in the field.
     @Binding var wantsFocus: Bool
     /// Up and Down: move through the results.
@@ -25,6 +27,16 @@ struct SearchField: NSViewRepresentable {
         // The action covers the clear button, which sends no text change.
         field.target = context.coordinator
         field.action = #selector(Coordinator.changed(_:))
+        // The magnifier's menu: how to read the query.
+        let menu = NSMenu()
+        let item = NSMenuItem(
+            title: "Regular Expression",
+            action: #selector(Coordinator.toggleRegex(_:)),
+            keyEquivalent: ""
+        )
+        item.target = context.coordinator
+        menu.addItem(item)
+        field.searchMenuTemplate = menu
         return field
     }
 
@@ -33,6 +45,8 @@ struct SearchField: NSViewRepresentable {
         if field.stringValue != query {
             field.stringValue = query
         }
+        field.searchMenuTemplate?.items.first?.state = isRegex ? .on : .off
+        field.placeholderString = isRegex ? "Search All Notes (Regex)" : "Search All Notes"
         if wantsFocus {
             DispatchQueue.main.async {
                 wantsFocus = false
@@ -47,6 +61,10 @@ struct SearchField: NSViewRepresentable {
 
         init(_ parent: SearchField) {
             self.parent = parent
+        }
+
+        @objc func toggleRegex(_ item: NSMenuItem) {
+            parent.isRegex.toggle()
         }
 
         @objc func changed(_ field: NSSearchField) {

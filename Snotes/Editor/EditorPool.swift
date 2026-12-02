@@ -10,7 +10,7 @@ final class EditorPool {
     private var editors: [ObjectIdentifier: NoteEditor] = [:]
     private var statuses: [ObjectIdentifier: (document: NoteDocument, status: EditorStatus)] = [:]
     private var documentToFocus: NoteDocument?
-    private var pendingReveal: (document: NoteDocument, query: String, forFind: Bool, last: Bool)?
+    private var pendingReveal: (document: NoteDocument, matcher: TextMatcher, forFind: Bool, last: Bool)?
     /// One-shot: the next reveal selects the last match, not the first.
     var revealsLastMatch = false
     private let defaults: UserDefaults
@@ -25,8 +25,8 @@ final class EditorPool {
     }
 
     /// Highlights `query` in this note's editor, once it is on screen.
-    func reveal(_ query: String, in document: NoteDocument, forFind: Bool) {
-        pendingReveal = (document, query, forFind, revealsLastMatch)
+    func reveal(_ matcher: TextMatcher, in document: NoteDocument, forFind: Bool) {
+        pendingReveal = (document, matcher, forFind, revealsLastMatch)
         revealsLastMatch = false
         DispatchQueue.main.async { self.performPendingReveal() }
     }
@@ -42,7 +42,7 @@ final class EditorPool {
               !editor.isAwaitingRestore
         else { return }
         self.pendingReveal = nil
-        editor.reveal(pendingReveal.query, forFind: pendingReveal.forFind, last: pendingReveal.last)
+        editor.reveal(pendingReveal.matcher, forFind: pendingReveal.forFind, last: pendingReveal.last)
     }
 
     /// The text view showing this note, if there is one.
@@ -51,8 +51,8 @@ final class EditorPool {
     }
 
     /// Moves to the next (or previous) match of `query` in this note.
-    func step(_ query: String, in document: NoteDocument, forward: Bool) -> Bool {
-        editors[ObjectIdentifier(document)]?.step(query, forward: forward) ?? false
+    func step(_ matcher: TextMatcher, in document: NoteDocument, forward: Bool) -> Bool {
+        editors[ObjectIdentifier(document)]?.step(matcher, forward: forward) ?? false
     }
 
     /// Gives the cursor to this note's editor now, if it is on screen.

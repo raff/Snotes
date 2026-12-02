@@ -209,7 +209,9 @@ a download, so quitting does not either.
 
 - **Within a note:** `NSTextView`'s find bar with incremental highlighting.
   After choosing a search result, ⌘G finds the next match of the same text.
-- **All notes:** case- and diacritic-insensitive match of the whole query on
+- **All notes:** case- and diacritic-insensitive match (or, with Regular
+  Expression chosen in the search field's menu, a pattern: case-insensitive,
+  `^` and `$` at line ends) of the whole query on
   title and body (text files only). The sidebar shows matches in list order with
   a one-line excerpt, and the first match is highlighted in the open note.
   The open note stays open even when it is not among the results.

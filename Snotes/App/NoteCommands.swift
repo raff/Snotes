@@ -43,8 +43,9 @@ struct NoteCommands: Commands {
     /// Goes to the next match of the search in the open note, or else in the
     /// next note of the results, wrapping around.
     private func step(forward: Bool) {
-        guard search.isActive, let document = store.selectedDocument else { return }
-        if editors.step(search.query, in: document, forward: forward) { return }
+        guard search.isActive, let matcher = search.matcher,
+              let document = store.selectedDocument else { return }
+        if editors.step(matcher, in: document, forward: forward) { return }
         let ids = search.results.map(\.id)
         guard !ids.isEmpty else { return }
         let next: Int
@@ -56,7 +57,7 @@ struct NoteCommands: Commands {
         editors.revealsLastMatch = !forward
         if ids[next] == store.selection {
             // No selection change will reveal it.
-            editors.reveal(search.query, in: document, forFind: true)
+            editors.reveal(matcher, in: document, forFind: true)
         } else {
             store.selection = ids[next]
         }
