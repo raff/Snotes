@@ -40,19 +40,33 @@ enum NoteConversion {
     }
 
     /// RTF for dropped or pasted styled text, or nil if it has no styling worth
-    /// keeping (a web page's default font is not). Black text is left without a
-    /// color, so that it follows the theme.
+    /// keeping (a web page's default font is not). The ordinary dark text color
+    /// and white background are left out, so that they follow the theme.
     static func styledRichData(from text: NSAttributedString) -> Data? {
         guard isStyled(text) else { return nil }
         let copy = NSMutableAttributedString(attributedString: text)
         let whole = NSRange(location: 0, length: copy.length)
         copy.enumerateAttribute(.foregroundColor, in: whole) { value, range, _ in
-            if let color = (value as? NSColor)?.usingColorSpace(.deviceRGB),
-               color.redComponent + color.greenComponent + color.blueComponent < 0.3 {
-                copy.removeAttribute(.foregroundColor, range: range)
-            }
+            if isOrdinaryTextColor(value) { copy.removeAttribute(.foregroundColor, range: range) }
+        }
+        copy.enumerateAttribute(.backgroundColor, in: whole) { value, range, _ in
+            if isOrdinaryBackground(value) { copy.removeAttribute(.backgroundColor, range: range) }
         }
         return try? copy.data(from: whole, documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
+    }
+
+    /// Black or a very dark color: how pages write plain body text (#000, #222,
+    /// #172B4D).
+    private static func isOrdinaryTextColor(_ value: Any?) -> Bool {
+        guard let color = (value as? NSColor)?.usingColorSpace(.deviceRGB) else { return false }
+        return color.brightnessComponent <= 0.35 || color.alphaComponent < 0.05
+    }
+
+    /// White or nothing.
+    private static func isOrdinaryBackground(_ value: Any?) -> Bool {
+        guard let color = (value as? NSColor)?.usingColorSpace(.deviceRGB) else { return false }
+        return color.alphaComponent < 0.05
+            || (color.brightnessComponent >= 0.95 && color.saturationComponent < 0.1)
     }
 
     /// Whether the text has anything but a font: bold or italic, a link, an
@@ -62,8 +76,10 @@ enum NoteConversion {
         text.enumerateAttributes(in: NSRange(location: 0, length: text.length)) { attributes, _, stop in
             for (key, value) in attributes {
                 switch key {
-                case .link, .backgroundColor, .attachment:
+                case .link, .attachment:
                     styled = true
+                case .backgroundColor:
+                    styled = styled || !isOrdinaryBackground(value)
                 case .underlineStyle, .strikethroughStyle:
                     styled = styled || (value as? Int ?? 0) != 0
                 case .font:
@@ -72,9 +88,7 @@ enum NoteConversion {
                         styled = styled || traits.contains(.boldFontMask) || traits.contains(.italicFontMask)
                     }
                 case .foregroundColor:
-                    if let color = (value as? NSColor)?.usingColorSpace(.deviceRGB) {
-                        styled = styled || color.redComponent + color.greenComponent + color.blueComponent >= 0.3
-                    }
+                    styled = styled || !isOrdinaryTextColor(value)
                 case .paragraphStyle:
                     if let style = value as? NSParagraphStyle {
                         styled = styled || !style.textLists.isEmpty
