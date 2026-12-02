@@ -63,6 +63,16 @@ struct NoteCommands: Commands {
         }
     }
 
+    private var canExport: Bool {
+        selectedNote != nil && store.selectedDocument?.content == .text
+    }
+
+    /// Hands the open note's text and title to an export or print action.
+    private func export(_ action: (NSAttributedString, String) -> Void) {
+        guard let note = selectedNote, let document = store.selectedDocument else { return }
+        action(NoteExport.content(of: document, in: editors.textView(for: document)), note.title)
+    }
+
     private var selectedNote: Note? {
         store.notes.first { $0.id == store.selection }
     }
@@ -177,6 +187,18 @@ struct NoteCommands: Commands {
             Button("Open Link") { currentRichTextView?.openLinkAtSelection() }
             Divider()
             Toggle("Show Format Bar", isOn: $showsFormatBar)
+        }
+        CommandGroup(replacing: .printItem) {
+            Button("Export as PDF…") { export { NoteExport.exportPDF($0, title: $1) } }
+                .disabled(!canExport)
+            Button("Export as HTML…") {
+                export { NoteExport.exportHTML($0, title: $1, isRich: selectedNote?.format == .richText) }
+            }
+            .disabled(!canExport)
+            Divider()
+            Button("Print…") { export { NoteExport.print($0, title: $1) } }
+                .keyboardShortcut("p")
+                .disabled(!canExport)
         }
         CommandGroup(before: .toolbar) {
             Picker("Sort Notes By", selection: Binding(get: { store.sort }, set: { store.sort = $0 })) {

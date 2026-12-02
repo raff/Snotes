@@ -5,7 +5,7 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 ## Plan, in order
 
 1. ~~Regular expression search~~ (done)
-2. Export a note as PDF or HTML (see Search and export)
+2. ~~Export a note as PDF or HTML~~ (done)
 3. Verify between two Macs (see v1), when both are at hand
 4. Signed and notarized builds (see Distribution; the Apple Developer account
    is there)
@@ -125,7 +125,8 @@ lossy. Test with real Word documents before promising any of those.
       "Regular Expression" switch. Case is ignored (diacritics are not, in a
       pattern), `^` and `$` match at line ends, and a bad pattern says so.
       Search all notes only; the in-note Find bar is the system's.
-- [ ] Export a note: PDF and HTML (File menu)
+- [x] Export a note: PDF and HTML, and Print (File menu). Plain notes print in a
+      monospaced font; rich notes keep their formatting, and links in HTML.
 
 ## Distribution
 
