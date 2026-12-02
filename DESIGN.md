@@ -134,7 +134,9 @@ Snotes/                      Shown as
   Makefile                   Makefile
 ```
 
-- Every non-hidden file in the folder is listed, whatever its extension.
+- Every non-hidden file in the folder is listed, whatever its extension, and
+  any that holds text is a note: source code, CSV, configuration files. Such a
+  note is edited as plain text and shows its extension in the list.
   Subfolders are ignored.
 - If `todo` and `todo.txt` both exist, the second is shown as `todo.txt`.
 
@@ -255,11 +257,15 @@ given by its extension.
 - **New notes.** ⌘N makes the kind chosen in Settings. The other two kinds are
   in the File menu: with plain chosen, ⇧⌘N is rich and ⌥⌘N is Markdown; with
   rich chosen, ⇧⌘N is plain and ⌥⌘N is Markdown; with Markdown chosen, ⇧⌘N is
-  rich and ⌥⌘N is plain. (The setting replaced an earlier plain/rich yes/no,
-  which still applies until a choice is made.)
+  rich and ⌥⌘N is plain. The menu titles say which, but a shortcut that changes
+  meaning is easy to get wrong, so fixed ones for each kind are on the roadmap.
+  (The setting replaced an earlier plain/rich yes/no, which still applies until
+  a choice is made.)
 - **Converting** (File > Convert to, or the sidebar's context menu) makes a new
   file in the other format, moves the original to the Trash, and keeps the
-  note's place among the favorites. Between plain and Markdown only the
+  note's place among the favorites. (A file with another extension, such as
+  `run.sh`, keeps it as part of the name: `run.sh.md`, and back again `run.sh.txt`.
+  This is to be decided; see the roadmap.) Between plain and Markdown only the
   extension changes. From rich, formatting is lost, so it asks first, and lists
   are written out with typed markers.
 - **Rich notes** are RTF files edited in an `NSTextView` in rich mode. A format

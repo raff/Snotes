@@ -9,8 +9,9 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 3. ~~Verify between two Macs~~ (done)
 4. ~~Signed and notarized builds~~ (done: `make release`)
 5. Markdown (see v4)
-6. Syntax highlighting, for the occasional snippet: not a programmer's editor
-   (see Nice to have)
+6. ~~Syntax highlighting, for the occasional snippet~~ (done in Markdown notes:
+   fenced code blocks are colored in the preview. Coloring text in the editor
+   itself is only a maybe; see Nice to have)
 7. App Store, which needs sandboxing (see Distribution)
 8. Low priority: pane colors, no-wrap mode
 9. Maybe, with no iPad to use it on yet: the iPad app, then an iPhone app
@@ -60,6 +61,17 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 
 ## Later: editor comforts
 
+- [ ] Fixed shortcuts for each kind of note, so that none depends on the
+      setting: ⌘N still makes the kind chosen in Settings, and ⌃⌘P makes a plain
+      note, ⌃⌘R a rich one, ⌃⌘M a Markdown one. They replace ⇧⌘N and ⌥⌘N, whose
+      meaning changes with the setting.
+- [ ] Convert for files with other extensions (`aa.go`, `data.csv`): today
+      `aa.go` becomes `aa.go.md` (or `.rtf`), and converting back gives
+      `aa.go.txt`, never `aa.go`. Proposal, to review next session: grey out
+      Convert for any note that is not `.txt`, `.rtf` or `.md`, in both menus.
+      Converting to plain would only rename the file, with no benefit, and would
+      lose the syntax highlighting that may one day be chosen by extension (see Nice
+      to have), so a warning is not needed. (Plain is already greyed for these files today.)
 - [ ] Choose the colors of the different panes (lower priority)
 
 ## v2 — rich text and rich paste
@@ -157,8 +169,21 @@ lossy. Test with real Word documents before promising any of those.
 
 ## Nice to have
 
-- [ ] Syntax highlighting for code snippets in plain notes (probably chosen by
-      the file extension)
+- [ ] Syntax highlighting in the editor itself, for plain notes (probably chosen
+      by the file extension). Maybe not needed: a snippet can go in a fenced code
+      block in a Markdown note, and the preview colors it. Not a programmer's
+      editor. Revisit if it is missed.
+
+- [ ] Decode the selection (Edit > Decode Selection…): a small panel that
+      offers the formats the text decodes as: Base64 (and URL-safe), URL
+      escapes (percent-encoding), Unicode escapes (`\u00e9`, `\u{1F600}`), hex
+      and JWT. A JWT shows its header and claims as formatted JSON, with
+      `exp`, `iat` and `nbf` as dates, and does not check the signature. Copy
+      or replace the selection with the result; the same formats for encoding.
+      Everything stays local, since tokens are sensitive. The result can also
+      be shown as a hexdump (hex and ASCII).
+- [ ] Hexdump for a file that is not text: today it says "Cannot Edit This File";
+      it could show the bytes, read-only.
 
 ## Ideas, unscheduled
 

@@ -11,8 +11,9 @@ maybe; see the [roadmap](ROADMAP.md).
 ## Features
 
 - Three kinds of note: plain text, rich text and Markdown. ⌘N makes a note of
-  the kind chosen in Settings, ⇧⌘N and ⌥⌘N the other two. A note can be converted
-  to another kind (File > Convert to, or right-click in the list)
+  the kind chosen in Settings; the File menu lists the other two kinds, with
+  their shortcuts. A note can be converted to another kind (File > Convert to,
+  or right-click in the list)
 - Autosave while typing, when switching notes and on quit
 - Rename by editing the title in the top bar; ⌘⌫ in the list moves a note to
   the Trash
@@ -21,7 +22,9 @@ maybe; see the [roadmap](ROADMAP.md).
 - Find and replace in a note (⌘F, ⌥⌘F) and search across all notes (⇧⌘F),
   optionally with a regular expression
 - One file per note in `iCloud Drive/Snotes`, or a folder you choose in Settings
-- Any file extension; `.txt`, `.rtf` and `.md` are hidden in the note list
+- Any text file is a note, not only the three kinds: source code, CSV,
+  configuration files and so on open as plain text, keep their extension, and
+  show it in the list. Only `.txt`, `.rtf` and `.md` are hidden
 - Light, dark or system theme; choice of fonts, size and tab width; optional
   line numbers and current-line highlight; sort by title, modified or created
 - Status bar with line, column, character and word counts (⌘/)
