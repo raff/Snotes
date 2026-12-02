@@ -117,10 +117,13 @@ lossy. Test with real Word documents before promising any of those.
 - [ ] App Store, which needs sandboxing (the folder is chosen once and
       remembered, as planned for the iPad app)
 
+## Nice to have
+
+- [ ] Syntax highlighting for code snippets in plain notes (probably chosen by
+      the file extension)
+
 ## Ideas, unscheduled
 
-- Syntax highlighting for code snippets
-- "Recently deleted" and version history
 - iPhone app
 
 ## Not planned
@@ -131,3 +134,6 @@ Decided against, to save asking again:
 - Folders or tags (expected to keep fewer than 100 notes, which the list and
   search handle)
 - A global hotkey for quick capture (would not be used)
+- "Recently deleted": deleted notes go to the system Trash, where they can be
+  restored
+- Version history beyond the editor's own undo and redo
