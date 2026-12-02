@@ -105,14 +105,29 @@ lossy. Test with real Word documents before promising any of those.
 - [ ] Editor based on `UITextView`, with its built-in find
 - [ ] Test change detection and downloading of evicted files
 
+## Search and export
+
+- [ ] Regular expression search, as a switch in the search field (plain text
+      only to begin with)
+- [ ] Export a note: PDF and HTML (File menu)
+
+## Distribution
+
+- [ ] Signed and notarized builds, so the app opens without warnings
+- [ ] App Store, which needs sandboxing (the folder is chosen once and
+      remembered, as planned for the iPad app)
+
 ## Ideas, unscheduled
 
-- Folders or tags
 - Syntax highlighting for code snippets
-- Regular expression search
-- Tabs or multiple windows
-- Global hotkey for quick capture
 - "Recently deleted" and version history
-- Export (PDF, HTML)
 - iPhone app
-- Signed and notarized builds; App Store (needs sandboxing)
+
+## Not planned
+
+Decided against, to save asking again:
+
+- Tabs or multiple windows
+- Folders or tags (expected to keep fewer than 100 notes, which the list and
+  search handle)
+- A global hotkey for quick capture (would not be used)
