@@ -278,6 +278,23 @@ public final class NoteStore {
         }
     }
 
+    /// Why a file cannot become a note, or nil if it can: it must be text (RTF
+    /// for an `.rtf` file) and not too large. Cheap to ask before offering to
+    /// import it.
+    public func importProblem(with source: URL) -> String? {
+        let name = source.lastPathComponent
+        do {
+            let size = try source.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+            guard size <= NoteDocument.sizeLimit else { return "“\(name)” is too large to be a note." }
+            let data = try NoteFile.read(source)
+            let isRich = NoteFormat(fileExtension: source.pathExtension) == .richText
+            let isText = isRich ? RichText.plainText(from: data) != nil : TextFileFormat.decode(data) != nil
+            return isText ? nil : "“\(name)” is not a text file."
+        } catch {
+            return "Could not read “\(name)”. \(error.localizedDescription)"
+        }
+    }
+
     /// Brings a text file from outside the notes folder in as a note, by
     /// copying it or moving it to the folder (the original goes to the Trash).
     /// A file already in the folder is just selected. Anything that is not
@@ -290,16 +307,11 @@ public final class NoteStore {
             return
         }
         do {
+            if let problem = importProblem(with: source) {
+                errorMessage = problem
+                return
+            }
             let data = try NoteFile.read(source)
-            guard data.count <= NoteDocument.sizeLimit else {
-                errorMessage = "“\(name)” is too large to be a note."
-                return
-            }
-            let isRich = NoteFormat(fileExtension: source.pathExtension) == .richText
-            guard isRich ? RichText.plainText(from: data) != nil : TextFileFormat.decode(data) != nil else {
-                errorMessage = "“\(name)” is not a text file."
-                return
-            }
             let entries = try FileManager.default.contentsOfDirectory(
                 atPath: folder.path(percentEncoded: false)
             )

@@ -298,3 +298,20 @@ struct ImportNoteTests {
         #expect(document?.text == "dropped")
     }
 }
+
+@MainActor
+struct ImportProblemTests {
+    @Test func textIsFineAndABinaryFileIsNot() throws {
+        let home = try TemporaryDirectory()
+        let store = NoteStore(
+            locator: FolderLocator(homeDirectory: home.url),
+            defaults: try #require(UserDefaults(suiteName: UUID().uuidString))
+        )
+        let text = try home.file("a.csv", "x,y\n1,2")
+        let image = home.url.appending(path: "b.png")
+        try Data([0x89, 0x50, 0x4E, 0x47, 0, 1]).write(to: image)
+
+        #expect(store.importProblem(with: text) == nil)
+        #expect(store.importProblem(with: image)?.contains("not a text file") == true)
+    }
+}

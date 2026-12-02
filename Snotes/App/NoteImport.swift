@@ -21,6 +21,11 @@ extension NoteStore {
             errorMessage = "“\(name)” is a folder."
             return
         }
+        // Refused before asking whether to copy or move.
+        if let problem = importProblem(with: url) {
+            errorMessage = problem
+            return
+        }
         if copyWithoutAsking {
             importNote(from: url, moving: false)
             return
