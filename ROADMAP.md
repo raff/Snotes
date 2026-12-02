@@ -2,6 +2,20 @@
 
 v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 
+## Plan, in order
+
+1. Regular expression search (see Search and export)
+2. Export a note as PDF or HTML (see Search and export)
+3. Verify between two Macs (see v1), when both are at hand
+4. Signed and notarized builds (see Distribution; the Apple Developer account
+   is there)
+5. Markdown (see v4)
+6. Syntax highlighting, for the occasional snippet: not a programmer's editor
+   (see Nice to have)
+7. App Store, which needs sandboxing (see Distribution)
+8. Low priority: pane colors, no-wrap mode
+9. Maybe, with no iPad to use it on yet: the iPad app, then an iPhone app
+
 ## v1 — plain text
 
 - [x] Skeleton app, iCloud Drive folder, note list
@@ -98,7 +112,7 @@ lossy. Test with real Word documents before promising any of those.
 - [ ] Choose a renderer (code blocks and tables need more than the built-in
       `AttributedString` Markdown support)
 
-## iPad app (wanted, not yet scheduled)
+## iPad app (maybe; no iPad to try it on for now)
 
 - [ ] Two-pane UI like the Mac app, reusing `SnotesCore`
 - [ ] Pick the `Snotes` iCloud Drive folder once and remember it
