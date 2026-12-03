@@ -34,6 +34,7 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         configure()
         textView.highlightsCurrentLine = style.highlightsCurrentLine
         showLineNumbers(style.showsLineNumbers && !isRich)
+        wrapLines(style.wrapsLines || isRich)
         // Bold with nothing selected changes only what is typed next.
         NotificationCenter.default.addObserver(
             forName: NSTextView.didChangeTypingAttributesNotification,
@@ -112,6 +113,40 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         textView.highlightsCurrentLine = style.highlightsCurrentLine
         showLineNumbers(style.showsLineNumbers && !isRich)
         applyStyle()
+        wrapLines(style.wrapsLines || isRich)
+    }
+
+    /// Wraps long lines at the window's edge, or lets them run on, to be
+    /// scrolled sideways.
+    private func wrapLines(_ wraps: Bool) {
+        // A new text view wraps, so there is nothing to do until that changes.
+        guard let container = textView.textContainer, container.widthTracksTextView != wraps else { return }
+        let endless = CGFloat.greatestFiniteMagnitude
+        scrollView.hasHorizontalScroller = !wraps
+        textView.isHorizontallyResizable = !wraps
+        textView.maxSize = NSSize(width: endless, height: endless)
+        container.widthTracksTextView = wraps
+        // Not through `layoutManager`, which would change the text engine.
+        if wraps {
+            // The line numbers lie over the left of the content area.
+            let insets = scrollView.contentView.contentInsets
+            let width = scrollView.contentSize.width - insets.left - insets.right
+            textView.frame.size.width = width
+            container.size = NSSize(width: width, height: endless)
+        } else {
+            container.size = NSSize(width: endless, height: endless)
+        }
+        textView.needsDisplay = true
+        textView.scrollRangeToVisible(textView.selectedRange())
+        if wraps {
+            // Nothing is left to the side, but a view scrolled there stays
+            // there. The leftmost place allowed allows for the line numbers.
+            let clip = scrollView.contentView
+            var bounds = clip.bounds
+            bounds.origin.x = -scrollView.frame.width
+            clip.scroll(to: clip.constrainBoundsRect(bounds).origin)
+            scrollView.reflectScrolledClipView(clip)
+        }
     }
 
     private func showLineNumbers(_ show: Bool) {

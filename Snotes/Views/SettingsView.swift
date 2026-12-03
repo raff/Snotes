@@ -10,7 +10,6 @@ struct SettingsView: View {
     @AppStorage(PreferenceKey.tabWidth) private var tabWidth = EditorStyle.defaultTabWidth
     @AppStorage(PreferenceKey.allFonts) private var allFonts = false
     @AppStorage(PreferenceKey.highlightsCurrentLine) private var highlightsCurrentLine = false
-    @AppStorage(PreferenceKey.showsLineNumbers) private var showsLineNumbers = false
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
     @AppStorage(PreferenceKey.newNotesAreRich) private var newNotesAreRich = false
     @AppStorage(PreferenceKey.newNoteFormat) private var newNoteFormat = ""
@@ -43,7 +42,6 @@ struct SettingsView: View {
                     LabeledContent("Tab width", value: "\(tabWidth) spaces")
                 }
                 Toggle("Highlight current line", isOn: $highlightsCurrentLine)
-                Toggle("Show line numbers", isOn: $showsLineNumbers)
             }
             Section("Rich notes") {
                 Toggle("Only fonts that come with macOS", isOn: $richSystemFontsOnly)

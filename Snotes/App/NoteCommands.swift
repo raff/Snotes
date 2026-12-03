@@ -35,6 +35,8 @@ struct NoteCommands: Commands {
     let editors: EditorPool
     @FocusedValue(\.noteActions) private var actions
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
+    @AppStorage(PreferenceKey.wrapsLines) private var wrapsLines = true
+    @AppStorage(PreferenceKey.showsLineNumbers) private var showsLineNumbers = false
     @AppStorage(PreferenceKey.showsFormatBar) private var showsFormatBar = true
     @AppStorage(PreferenceKey.showsMarkdownPreview) private var showsMarkdownPreview = true
 
@@ -237,6 +239,14 @@ struct NoteCommands: Commands {
                 showsStatusBar.toggle()
             }
             .keyboardShortcut("/")
+            Group {
+                Toggle("Show Line Numbers", isOn: $showsLineNumbers)
+                    .keyboardShortcut("l", modifiers: [.command, .control])
+                Toggle("Wrap Lines", isOn: $wrapsLines)
+                    .keyboardShortcut("w", modifiers: [.command, .control])
+            }
+            // Rich notes have no line numbers and always wrap.
+            .disabled(selectedNote == nil || selectedNote?.format == .richText)
             Button(showsMarkdownPreview ? "Hide Markdown Preview" : "Show Markdown Preview") {
                 showsMarkdownPreview.toggle()
             }

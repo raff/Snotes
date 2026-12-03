@@ -13,7 +13,7 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
    fenced code blocks are colored in the preview. Coloring text in the editor
    itself is only a maybe; see Nice to have)
 7. App Store, which needs sandboxing (see Distribution)
-8. Low priority: pane colors, no-wrap mode
+8. Low priority: pane colors (no-wrap mode is done)
 9. Maybe, with no iPad to use it on yet: the iPad app, then an iPhone app
 
 ## v1 — plain text
@@ -108,9 +108,10 @@ lossy. Test with real Word documents before promising any of those.
 
 ## v3 — more editor comforts
 
-- [x] Line numbers (a setting, plain notes, off by default)
-- [ ] Optional no-wrap mode (long lines scroll sideways). Lines already wrap at
-      the window edge in both editors; this would only be for code or wide text.
+- [x] Line numbers (View > Show Line Numbers, plain and Markdown notes, off by
+      default)
+- [x] Optional no-wrap mode (View > Wrap Lines, plain and Markdown notes):
+      long lines scroll sideways
 - [x] Current line highlight (a setting, off by default)
 - [x] Sidebar sort options (title, modified, created): View > Sort Notes By.
       Favorites stay first; dates put the newest first.

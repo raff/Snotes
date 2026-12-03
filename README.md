@@ -26,7 +26,7 @@ maybe; see the [roadmap](ROADMAP.md).
   configuration files and so on open as plain text, keep their extension, and
   show it in the list. Only `.txt`, `.rtf` and `.md` are hidden
 - Light, dark or system theme; choice of fonts, size and tab width; optional
-  line numbers and current-line highlight; sort by title, modified or created
+  current-line highlight; line numbers (⌃⌘L) and line wrapping (⌃⌘W); sort by title, modified or created
 - Status bar with line, column, character and word counts (⌘/)
 - Rich notes: fonts, styles, colors, alignment, nested lists and links, with a
   format bar; pasted text keeps its formatting (⌥⇧⌘V pastes as plain text)

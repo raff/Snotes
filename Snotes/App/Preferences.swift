@@ -11,6 +11,7 @@ enum PreferenceKey {
     static let highlightsCurrentLine = "editorHighlightsCurrentLine"
     static let showsStatusBar = "showsStatusBar"
     static let showsLineNumbers = "editorShowsLineNumbers"
+    static let wrapsLines = "editorWrapsLines"
     /// Before Markdown, the choice was only whether new notes were rich.
     static let newNotesAreRich = "newNotesAreRich"
     static let newNoteFormat = "newNoteFormat"
@@ -95,6 +96,8 @@ struct EditorStyle: Equatable {
     var allFonts = false
     var highlightsCurrentLine = false
     var showsLineNumbers = false
+    /// For plain and Markdown notes; rich notes always wrap.
+    var wrapsLines = true
     /// For rich notes: the font of text that has none of its own, such as in a
     /// new note. "" means the system font.
     var richFontFamily = systemMonospaced

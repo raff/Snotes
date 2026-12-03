@@ -73,7 +73,8 @@ collaborating with other people.
   default, using Finder-style numeric order (`Untitled 9` before `Untitled 10`),
   or by date modified or created, newest first (View > Sort Notes By; the choice
   is remembered on each Mac). Search results follow the same order.
-- Editor defaults: monospaced font, soft wrap on, and **smart quotes, smart
+- Editor defaults: monospaced font, soft wrap on (View > Wrap Lines turns it off
+  for plain and Markdown notes), and **smart quotes, smart
   dashes, auto-correct and text replacement off** so snippets are not altered.
 - The app reopens on the last selected note, with cursor and scroll restored.
 
@@ -87,10 +88,12 @@ collaborating with other people.
 | Font size | 9–36 pt | 13 |
 | Tab width | 1–16 widths of a space | 8 |
 | Highlight current line | On or off | Off |
-| Show line numbers | On or off (plain and Markdown notes) | Off |
 | Rich notes: font, size | For new rich notes and text with no font of its own; optionally only the fonts that come with macOS | System, 14 |
 | New notes are | Plain text, rich text or Markdown | Plain text |
 
+- Line numbers and line wrapping are in the View menu, not in Settings (View >
+  Show Line Numbers, ⌃⌘L, off by default; View > Wrap Lines, ⌃⌘W, on). Both are for plain
+  and Markdown notes.
 - Settings are kept per Mac and apply to all notes at once. Font and tab width
   change only how text is shown, never the file.
 - The plain-text editor offers fixed-width fonts only (unless Show all fonts is
