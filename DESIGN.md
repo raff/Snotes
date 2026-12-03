@@ -59,6 +59,7 @@ collaborating with other people.
 | Show in Finder | Context menu |
 | Format (rich notes) | The Format menu and the format bar above the text (section 7) |
 | Markdown preview | ⌥⌘P, View > Hide/Show Markdown Preview, or the toolbar button (section 8) |
+| Encode, decode | ⌃⌘E, Edit > Encode/Decode Selection… or right-click in the note (section 9) |
 | Export, print | File > Export as PDF…, Export as HTML…, Print… (⌘P) (section 9) |
 | Import | Drop a text file on the list or on a note (asks copy or move; ⌥ copies); drop text on the list for a new note |
 
@@ -321,6 +322,22 @@ Markdown notes at once.
 
 ## 9. Export, import and printing
 
+- **Encode and decode** (any kind of note, with text selected). One floating
+  window has a row of buttons for each. It offers the ways the selection decodes (`TextCoding`): JWT,
+  hex, Base64 (standard or URL-safe), URL escapes and Unicode escapes. Only
+  those that succeed are listed. The first that gives text is chosen; a short
+  selection that only gives other bytes, such as an ordinary word read as
+  Base64, is not, and the window shows the selection's own bytes. Results are
+  text or a hexdump (the first 256 KB). A JWT's signature is not checked. Copy
+  and Replace act on what is shown. Encoding has the same formats, except JWT.
+  Everything is done locally, since tokens are sensitive.
+- **Timestamps.** An all-digit selection is read as an epoch time, in seconds up
+  to 11 digits and milliseconds from 12 to 14, and shown first, as a local or a
+  UTC date (one line each, so that Replace stays clean). A date written year
+  first (`2026-01-31`, with an optional time and zone; local if it names none)
+  converts to epoch milliseconds if its time has a fraction of a second, and to
+  seconds otherwise.
+
 - **Export and print** (File menu; Print is ⌘P). A plain note is printed or
   saved as its text, in a monospaced font. A rich note keeps its formatting, and
   links in the HTML. Their pages are laid out with the older text engine, since
@@ -370,7 +387,7 @@ Snotes/              Mac app
                        EditorStatus, NoteTextView, RichFormatting,
                        NoteConversion, LineNumberRuler, PreviewResources
   Views/               ContentView, SidebarView, NoteDetailView, TitleField,
-                       EditorView, FormatBar, StatusBar, SearchField,
+                       EditorView, FormatBar, CodingPanel, StatusBar, SearchField,
                        SettingsView, MarkdownPreview, MarkdownSplitView,
                        MarkdownSplitCoordinator
 Resources/           Preview/ (the Markdown preview page and its libraries),

@@ -171,16 +171,13 @@ lossy. Test with real Word documents before promising any of those.
       block in a Markdown note, and the preview colors it. Not a programmer's
       editor. Revisit if it is missed.
 
-- [ ] Decode the selection (Edit > Decode Selection…): a small panel that
-      offers the formats the text decodes as: Base64 (and URL-safe), URL
-      escapes (percent-encoding), Unicode escapes (`\u00e9`, `\u{1F600}`), hex
-      and JWT. A JWT shows its header and claims as formatted JSON, with
-      `exp`, `iat` and `nbf` as dates, and does not check the signature. Copy
-      or replace the selection with the result; the same formats for encoding.
-      Everything stays local, since tokens are sensitive. The result can also
-      be shown as a hexdump (hex and ASCII).
-- [ ] Hexdump for a file that is not text: today it says "Cannot Edit This File";
-      it could show the bytes, read-only.
+- [x] Encode or decode the selection (⌃⌘E) in a floating window: Base64 (and
+      URL-safe), URL escapes, Unicode escapes, hex and JWT (decoding only), as
+      text or a hexdump, with Copy and Replace; epoch timestamps (seconds or
+      milliseconds) to dates, and dates back. A
+      separate hexdump of files that are not text is not needed (decided).
+- [ ] Maybe: show the decoder in a pane that follows the selection and can keep
+      several results, if looking around binary data turns out to be common
 
 ## Ideas, unscheduled
 

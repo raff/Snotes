@@ -96,6 +96,17 @@ struct NoteCommands: Commands {
         selectedNote?.format == .richText && store.selectedDocument?.content == .text
     }
 
+    private var hasSelection: Bool {
+        guard let document = store.selectedDocument, document.content == .text else { return false }
+        return editors.status(for: document).hasSelection
+    }
+
+    private func showCodingPanel() {
+        guard let document = store.selectedDocument,
+              let view = editors.textView(for: document) else { return }
+        CodingPanel.show(selectionOf: view)
+    }
+
     private func convertSelectedNote(to format: NoteFormat) {
         guard let id = store.selection else { return }
         store.convert(id, to: format, editors: editors)
@@ -161,6 +172,10 @@ struct NoteCommands: Commands {
             .keyboardShortcut("v", modifiers: [.command, .option, .shift])
             // Elsewhere it would be the same as Paste.
             .disabled(!isRichNoteOpen)
+            Divider()
+            Button("Encode/Decode Selection…") { showCodingPanel() }
+                .keyboardShortcut("e", modifiers: [.command, .control])
+                .disabled(!hasSelection)
         }
         CommandMenu("Format") {
             Group {

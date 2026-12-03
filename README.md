@@ -33,6 +33,9 @@ maybe; see the [roadmap](ROADMAP.md).
 - Markdown notes: a preview beside the editor (⌥⌘P shows or hides it) that
   follows your typing and scrolling. It renders GitHub-style Markdown: tables,
   task lists, footnotes, definition lists, images, math and syntax-colored code
+- Encode or decode the selection (⌃⌘E, the Edit menu or right-click): Base64,
+  URL escapes, Unicode escapes, hex and JWT, as text or as a hexdump, and
+  epoch timestamps to dates and back. Nothing leaves your Mac
 - Export a note as PDF or HTML, and print it; a Markdown note comes out as its
   preview shows it
 - Drag a text file onto the list to import it

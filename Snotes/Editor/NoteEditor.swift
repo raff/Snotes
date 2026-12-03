@@ -263,6 +263,8 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
                 let format = textView.formatState
                 if format != status.format { status.format = format }
             }
+            let hasSelection = textView.selectedRange().length > 0
+            if hasSelection != status.hasSelection { status.hasSelection = hasSelection }
             status.position = TextPosition(
                 at: textView.selectedRange().location,
                 in: storage.mutableString

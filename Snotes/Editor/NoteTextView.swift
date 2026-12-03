@@ -172,6 +172,36 @@ final class NoteTextView: NSTextView {
         return nil
     }
 
+    // MARK: Right-click menu
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        guard let menu = super.menu(for: event) else { return nil }
+        let action = #selector(encodeOrDecodeSelection(_:))
+        guard !menu.items.contains(where: { $0.action == action }) else { return menu }
+        let item = NSMenuItem(title: "Encode/Decode Selection…", action: action, keyEquivalent: "e")
+        item.keyEquivalentModifierMask = [.command, .control]
+        item.target = self
+        // The system's items have icons; without one, the title is out of line.
+        item.image = NSImage(systemSymbolName: "arrow.left.arrow.right", accessibilityDescription: nil)
+        // After Cut, Copy and Paste, as a group of its own.
+        let paste = menu.items.firstIndex { $0.action == #selector(NSText.paste(_:)) }
+        let end = paste.flatMap { start in
+            menu.items[start...].firstIndex { $0.isSeparatorItem }
+        } ?? menu.items.count
+        menu.insertItem(.separator(), at: end)
+        menu.insertItem(item, at: end + 1)
+        return menu
+    }
+
+    @objc private func encodeOrDecodeSelection(_ sender: Any?) {
+        CodingPanel.show(selectionOf: self)
+    }
+
+    override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
+        if item.action == #selector(encodeOrDecodeSelection(_:)) { return selectedRange().length > 0 }
+        return super.validateUserInterfaceItem(item)
+    }
+
     override func drawBackground(in rect: NSRect) {
         super.drawBackground(in: rect)
         guard highlightsCurrentLine, let window, selectedRange().length == 0 else { return }
