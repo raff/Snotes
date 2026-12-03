@@ -72,6 +72,18 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
       Converting to plain would only rename the file, with no benefit, and would
       lose the syntax highlighting that may one day be chosen by extension (see Nice
       to have), so a warning is not needed. (Plain is already greyed for these files today.)
+- [ ] Grey out menu items that do not apply to the selected note's kind, as View >
+      Hide Markdown Preview already does for notes that are not Markdown. For rich
+      notes only (today they are enabled for every note):
+      - the whole Format menu, including Show Fonts, Show Colors and Show Format
+        Bar. Bold, lists, links and the like already do nothing elsewhere
+      - Edit > Paste and Match Style, which in plain and Markdown notes is the
+        same as Paste (it should stay enabled in the title and search fields if
+        it is useful there)
+
+      The editor's right-click menu needs nothing: its Font submenu already
+      shows only in rich notes. Convert is covered by the item above; Export and
+      Print apply to every kind.
 - [ ] Choose the colors of the different panes (lower priority)
 
 ## v2 — rich text and rich paste
@@ -156,6 +168,9 @@ lossy. Test with real Word documents before promising any of those.
       Search all notes only; the in-note Find bar is the system's.
 - [x] Export a note: PDF and HTML, and Print (File menu). Plain notes print in a
       monospaced font; rich notes keep their formatting, and links in HTML.
+- [ ] Export as HTML for a Markdown note should export the rendered preview;
+      today it exports the source as preformatted text. To decide: whether Export
+      as PDF and Print, which also use the source, should follow.
 - [ ] Keyboard shortcuts for Export as PDF and Export as HTML, if they would be
       used (only Print has one, ⌘P)
 
