@@ -61,29 +61,12 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 
 ## Later: editor comforts
 
-- [ ] Fixed shortcuts for each kind of note, so that none depends on the
-      setting: ⌘N still makes the kind chosen in Settings, and ⌃⌘P makes a plain
-      note, ⌃⌘R a rich one, ⌃⌘M a Markdown one. They replace ⇧⌘N and ⌥⌘N, whose
-      meaning changes with the setting.
-- [ ] Convert for files with other extensions (`aa.go`, `data.csv`): today
-      `aa.go` becomes `aa.go.md` (or `.rtf`), and converting back gives
-      `aa.go.txt`, never `aa.go`. Proposal, to review next session: grey out
-      Convert for any note that is not `.txt`, `.rtf` or `.md`, in both menus.
-      Converting to plain would only rename the file, with no benefit, and would
-      lose the syntax highlighting that may one day be chosen by extension (see Nice
-      to have), so a warning is not needed. (Plain is already greyed for these files today.)
-- [ ] Grey out menu items that do not apply to the selected note's kind, as View >
-      Hide Markdown Preview already does for notes that are not Markdown. For rich
-      notes only (today they are enabled for every note):
-      - the whole Format menu, including Show Fonts, Show Colors and Show Format
-        Bar. Bold, lists, links and the like already do nothing elsewhere
-      - Edit > Paste and Match Style, which in plain and Markdown notes is the
-        same as Paste (it should stay enabled in the title and search fields if
-        it is useful there)
-
-      The editor's right-click menu needs nothing: its Font submenu already
-      shows only in rich notes. Convert is covered by the item above; Export and
-      Print apply to every kind.
+- [x] Fixed shortcuts for each kind of note: ⌃⌘P plain, ⌃⌘R rich, ⌃⌘M
+      Markdown, replacing ⇧⌘N and ⌥⌘N. ⌘N makes the kind chosen in Settings
+- [x] Convert's choices are greyed out, in both menus, for a note that is not `.txt`,
+      `.rtf` or `.md`
+- [x] The Format menu and Paste and Match Style are greyed out unless the note
+      is rich
 - [ ] Choose the colors of the different panes (lower priority)
 
 ## v2 — rich text and rich paste

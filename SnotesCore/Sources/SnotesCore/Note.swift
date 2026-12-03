@@ -36,6 +36,10 @@ public struct Note: Identifiable, Hashable, Sendable {
 
     public let title: String
 
+    /// Only `.txt`, `.rtf` and `.md` files change format. Any other extension
+    /// says what the file is, which converting would lose.
+    public var canConvert: Bool { Self.hasFormatExtension(url.lastPathComponent) }
+
     /// The filename, which is unique within the notes folder.
     public var id: String { url.lastPathComponent }
 
@@ -55,9 +59,12 @@ public struct Note: Identifiable, Hashable, Sendable {
     }
 
     public static func title(forFilename filename: String) -> String {
-        let name = filename as NSString
-        let known = ["txt", "rtf", "md"].contains(name.pathExtension.lowercased())
-        return known ? name.deletingPathExtension : filename
+        hasFormatExtension(filename) ? (filename as NSString).deletingPathExtension : filename
+    }
+
+    private static func hasFormatExtension(_ filename: String) -> Bool {
+        let wanted = (filename as NSString).pathExtension.lowercased()
+        return NoteFormat.allCases.contains { $0.fileExtension == wanted }
     }
 }
 

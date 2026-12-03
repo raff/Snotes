@@ -59,7 +59,8 @@ struct SidebarView: View {
                 }
                 Divider()
                 Button("Rename") { rename(id) }
-                let format = store.notes.first { $0.id == id }?.format
+                let note = store.notes.first { $0.id == id }
+                let format = note?.format
                 Menu("Convert to") {
                     Button("Plain Note") { store.convert(id, to: .plainText, editors: editors) }
                         .disabled(format == .plainText)
@@ -68,6 +69,7 @@ struct SidebarView: View {
                     Button("Markdown Note") { store.convert(id, to: .markdown, editors: editors) }
                         .disabled(format == .markdown)
                 }
+                .disabled(note?.canConvert != true)
                 Button("Move to Trash") { store.moveToTrash(id) }
                     .keyboardShortcut(.delete)
                 Divider()

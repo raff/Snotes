@@ -47,7 +47,7 @@ collaborating with other people.
 
 | Action | How |
 |---|---|
-| New note | ⌘N or `+`. Selects the note, cursor in editor. ⌘N makes the kind chosen in Settings; ⇧⌘N and ⌥⌘N make the other two (section 7) |
+| New note | ⌘N or `+`. Selects the note, cursor in editor. ⌘N makes the kind chosen in Settings; ⌃⌘P, ⌃⌘R and ⌃⌘M make a plain, rich or Markdown note (section 7) |
 | Convert | File > Convert to > Plain, Rich or Markdown Note, or the context menu (section 7) |
 | Rename | Click the title in the top bar, which is the only title shown. Return in the sidebar, the context menu or File > Rename put the cursor there. Return applies, Esc cancels |
 | Delete | ⌘⌫ with the sidebar focused, the context menu (which shows the shortcut) or File > Move to Trash. No confirmation |
@@ -254,18 +254,14 @@ a download, so quitting does not either.
 else claims), rich text (`.rtf`) and Markdown (`.md`). Each note has one format,
 given by its extension.
 
-- **New notes.** ⌘N makes the kind chosen in Settings. The other two kinds are
-  in the File menu: with plain chosen, ⇧⌘N is rich and ⌥⌘N is Markdown; with
-  rich chosen, ⇧⌘N is plain and ⌥⌘N is Markdown; with Markdown chosen, ⇧⌘N is
-  rich and ⌥⌘N is plain. The menu titles say which, but a shortcut that changes
-  meaning is easy to get wrong, so fixed ones for each kind are on the roadmap.
-  (The setting replaced an earlier plain/rich yes/no, which still applies until
-  a choice is made.)
+- **New notes.** ⌘N makes the kind chosen in Settings. The File menu also has
+  one item for each kind, with a fixed shortcut: ⌃⌘P plain, ⌃⌘R rich, ⌃⌘M
+  Markdown. (The setting replaced an earlier plain/rich yes/no, which still
+  applies until a choice is made.)
 - **Converting** (File > Convert to, or the sidebar's context menu) makes a new
   file in the other format, moves the original to the Trash, and keeps the
-  note's place among the favorites. (A file with another extension, such as
-  `run.sh`, keeps it as part of the name: `run.sh.md`, and back again `run.sh.txt`.
-  This is to be decided; see the roadmap.) Between plain and Markdown only the
+  note's place among the favorites. Its choices are greyed out for a file with
+  another extension, such as `run.sh`, which says what the file is. Between plain and Markdown only the
   extension changes. From rich, formatting is lost, so it asks first, and lists
   are written out with typed markers.
 - **Rich notes** are RTF files edited in an `NSTextView` in rich mode. A format
@@ -275,6 +271,8 @@ given by its extension.
   continues a list and ends it on an empty item. Text with no color of its own
   follows the theme, and that color is left out of the saved file. Pasting
   keeps formatting (⌥⇧⌘V matches the style around it).
+- **Menus.** The Format menu and Paste and Match Style are greyed out unless
+  the selected note is rich.
 - **Fonts a rich note uses that are not installed here:** the note opens
   read-only with a notice and "Edit Anyway", because saving would replace them
   with similar fonts, on every Mac.

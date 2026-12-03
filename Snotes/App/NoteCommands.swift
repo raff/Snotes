@@ -35,8 +35,6 @@ struct NoteCommands: Commands {
     let editors: EditorPool
     @FocusedValue(\.noteActions) private var actions
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
-    @AppStorage(PreferenceKey.newNotesAreRich) private var newNotesAreRich = false
-    @AppStorage(PreferenceKey.newNoteFormat) private var newNoteFormat = ""
     @AppStorage(PreferenceKey.showsFormatBar) private var showsFormatBar = true
     @AppStorage(PreferenceKey.showsMarkdownPreview) private var showsMarkdownPreview = true
 
@@ -73,19 +71,13 @@ struct NoteCommands: Commands {
         action(NoteExport.content(of: document, in: editors.textView(for: document)), note.title)
     }
 
-    /// The formats New Note does not make, with their shortcuts: ⇧⌘N for rich
-    /// (or plain, if rich is the chosen one) and ⌥⌘N for Markdown (or plain,
-    /// if Markdown is).
-    private var otherFormats: [(format: NoteFormat, modifiers: EventModifiers)] {
-        switch NoteFormat.chosen(setting: newNoteFormat, wasRich: newNotesAreRich) {
-        case .plainText: [(.richText, [.command, .shift]), (.markdown, [.command, .option])]
-        case .richText: [(.plainText, [.command, .shift]), (.markdown, [.command, .option])]
-        case .markdown: [(.richText, [.command, .shift]), (.plainText, [.command, .option])]
-        }
-    }
-
     private var selectedNote: Note? {
         store.notes.first { $0.id == store.selection }
+    }
+
+    /// For the commands that only a rich note has a use for.
+    private var isRichNoteOpen: Bool {
+        selectedNote?.format == .richText && store.selectedDocument?.content == .text
     }
 
     private func convertSelectedNote(to format: NoteFormat) {
@@ -110,13 +102,13 @@ struct NoteCommands: Commands {
                 store.newNote(focusing: editors)
             }
             .keyboardShortcut("n")
-            // The other two formats, each with a shortcut of its own.
-            ForEach(otherFormats, id: \.format) { other in
-                Button("New \(other.format.menuName) Note") {
+            // Each format has a fixed shortcut, whichever one New Note makes.
+            ForEach(NoteFormat.allCases, id: \.self) { format in
+                Button("New \(format.menuName) Note") {
                     search.query = ""
-                    store.newNote(format: other.format, focusing: editors)
+                    store.newNote(format: format, focusing: editors)
                 }
-                .keyboardShortcut("n", modifiers: other.modifiers)
+                .keyboardShortcut(format.newNoteShortcut)
             }
             Menu("Convert to") {
                 Button("Plain Note") { convertSelectedNote(to: .plainText) }
@@ -126,7 +118,7 @@ struct NoteCommands: Commands {
                 Button("Markdown Note") { convertSelectedNote(to: .markdown) }
                     .disabled(selectedNote?.format == .markdown)
             }
-            .disabled(selectedNote == nil || store.selectedDocument?.content != .text)
+            .disabled(selectedNote?.canConvert != true || store.selectedDocument?.content != .text)
             Divider()
             Button("Rename") { actions?.rename() }
                 .disabled(actions == nil)
@@ -151,44 +143,49 @@ struct NoteCommands: Commands {
                 currentTextView?.pasteAsPlainText(nil)
             }
             .keyboardShortcut("v", modifiers: [.command, .option, .shift])
+            // Elsewhere it would be the same as Paste.
+            .disabled(!isRichNoteOpen)
         }
         CommandMenu("Format") {
-            Button("Bold") { currentRichTextView?.toggleTrait(.boldFontMask) }
-                .keyboardShortcut("b")
-            Button("Italic") { currentRichTextView?.toggleTrait(.italicFontMask) }
-                .keyboardShortcut("i")
-            Button("Underline") { currentRichTextView?.underline(nil) }
-                .keyboardShortcut("u")
-            Divider()
-            Button("Show Fonts") { NSFontManager.shared.orderFrontFontPanel(nil) }
-                .keyboardShortcut("t")
-            Button("Show Colors") { NSApp.orderFrontColorPanel(nil) }
-                .keyboardShortcut("c", modifiers: [.command, .shift])
-            Divider()
-            Button("Align Left") { currentRichTextView?.align(.left) }
-                .keyboardShortcut("{")
-            Button("Center") { currentRichTextView?.align(.center) }
-                .keyboardShortcut("|")
-            Button("Align Right") { currentRichTextView?.align(.right) }
-                .keyboardShortcut("}")
-            Button("Justify") { currentRichTextView?.align(.justified) }
-                .keyboardShortcut("j", modifiers: [.command, .option])
-            Divider()
-            Button("Bulleted List") { currentRichTextView?.toggleList(.disc) }
-                .keyboardShortcut("8", modifiers: [.command, .shift])
-            Button("Numbered List") { currentRichTextView?.toggleList(.decimal) }
-                .keyboardShortcut("7", modifiers: [.command, .shift])
-            Button("Increase Indent") { currentRichTextView?.changeIndent(by: 1) }
-                .keyboardShortcut("]")
-            Button("Decrease Indent") { currentRichTextView?.changeIndent(by: -1) }
-                .keyboardShortcut("[")
-            Divider()
-            Button("Add Link…") { currentRichTextView?.askForLink() }
-                .keyboardShortcut("k")
-            Button("Remove Link") { currentRichTextView?.removeLink() }
-            Button("Open Link") { currentRichTextView?.openLinkAtSelection() }
-            Divider()
-            Toggle("Show Format Bar", isOn: $showsFormatBar)
+            Group {
+                Button("Bold") { currentRichTextView?.toggleTrait(.boldFontMask) }
+                    .keyboardShortcut("b")
+                Button("Italic") { currentRichTextView?.toggleTrait(.italicFontMask) }
+                    .keyboardShortcut("i")
+                Button("Underline") { currentRichTextView?.underline(nil) }
+                    .keyboardShortcut("u")
+                Divider()
+                Button("Show Fonts") { NSFontManager.shared.orderFrontFontPanel(nil) }
+                    .keyboardShortcut("t")
+                Button("Show Colors") { NSApp.orderFrontColorPanel(nil) }
+                    .keyboardShortcut("c", modifiers: [.command, .shift])
+                Divider()
+                Button("Align Left") { currentRichTextView?.align(.left) }
+                    .keyboardShortcut("{")
+                Button("Center") { currentRichTextView?.align(.center) }
+                    .keyboardShortcut("|")
+                Button("Align Right") { currentRichTextView?.align(.right) }
+                    .keyboardShortcut("}")
+                Button("Justify") { currentRichTextView?.align(.justified) }
+                    .keyboardShortcut("j", modifiers: [.command, .option])
+                Divider()
+                Button("Bulleted List") { currentRichTextView?.toggleList(.disc) }
+                    .keyboardShortcut("8", modifiers: [.command, .shift])
+                Button("Numbered List") { currentRichTextView?.toggleList(.decimal) }
+                    .keyboardShortcut("7", modifiers: [.command, .shift])
+                Button("Increase Indent") { currentRichTextView?.changeIndent(by: 1) }
+                    .keyboardShortcut("]")
+                Button("Decrease Indent") { currentRichTextView?.changeIndent(by: -1) }
+                    .keyboardShortcut("[")
+                Divider()
+                Button("Add Link…") { currentRichTextView?.askForLink() }
+                    .keyboardShortcut("k")
+                Button("Remove Link") { currentRichTextView?.removeLink() }
+                Button("Open Link") { currentRichTextView?.openLinkAtSelection() }
+                Divider()
+                Toggle("Show Format Bar", isOn: $showsFormatBar)
+            }
+            .disabled(!isRichNoteOpen)
         }
         CommandGroup(replacing: .printItem) {
             Button("Export as PDF…") { export { NoteExport.exportPDF($0, title: $1) } }
@@ -263,6 +260,16 @@ extension NoteStore {
 }
 
 private extension NoteFormat {
+    /// ⌃⌘P, ⌃⌘R and ⌃⌘M.
+    var newNoteShortcut: KeyboardShortcut {
+        let key: KeyEquivalent = switch self {
+        case .plainText: "p"
+        case .richText: "r"
+        case .markdown: "m"
+        }
+        return KeyboardShortcut(key, modifiers: [.command, .control])
+    }
+
     /// "Plain", "Rich" or "Markdown", for menu titles.
     var menuName: String {
         switch self {

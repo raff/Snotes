@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import SnotesCore
 
@@ -35,6 +36,15 @@ struct NoteNameTests {
     @Test func markdownTitlesLoseTheExtension() {
         #expect(Note.title(forFilename: "Plan.md") == "Plan")
         #expect(NoteFormat(fileExtension: "MD") == .markdown)
+    }
+
+    @Test(arguments: [
+        ("a.txt", true), ("a.RTF", true), ("a.md", true),
+        ("aa.go", false), ("data.csv", false), ("Makefile", false),
+    ])
+    func onlyTheAppsOwnKindsConvert(filename: String, expected: Bool) {
+        let note = Note(url: URL(filePath: "/notes/\(filename)"), format: .plainText, modified: .now)
+        #expect(note.canConvert == expected)
     }
 
     @Test func aFileWithoutAnExtensionStaysWithoutOne() {
