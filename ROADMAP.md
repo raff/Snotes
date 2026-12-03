@@ -187,12 +187,13 @@ lossy. Test with real Word documents before promising any of those.
       text or a hexdump, with Copy and Replace; epoch timestamps (seconds or
       milliseconds) to dates, and dates back. A
       separate hexdump of files that are not text is not needed (decided).
-- [x] In the same window: JSON laid out or on one line, and a number in
+- [x] In the same window: a number in
       decimal, hex, octal and binary
-- [ ] Later, if wanted, more for the window: gzip or zlib inside Base64 (shown
-      unpacked), hashes (SHA-256, SHA-1, MD5), HTML entities, PEM certificates
-      (subject, issuer, names, expiry). The rows of buttons are nearly full, so
-      many more would need menus
+- [ ] Low priority, and may be dropped since filters can cover some of it:
+      more for the window: gzip or zlib inside Base64 (shown unpacked), hashes
+      (SHA-256, SHA-1, MD5), HTML entities, PEM certificates (subject, issuer,
+      names, expiry). The rows of buttons are nearly full, so many more would
+      need menus
 - [ ] Maybe: show the decoder in a pane that follows the selection and can keep
       several results, if looking around binary data turns out to be common
 
@@ -218,6 +219,7 @@ that Snotes needs to know nothing about any language.
       installed formatter (`gofmt`, `ruff`, `shfmt`, `prettier`,
       `swift-format`...) from the file type or a Markdown block's language
 - [x] Settings: the list of filters, where users add their own
+      and drag them into order
 - [ ] Extra folders to find tools in, if the shell's `PATH` is not enough
 - [x] Filters are kept on each Mac, never in the iCloud notes folder: they are
       commands that run with the user's permissions, and must not arrive by sync

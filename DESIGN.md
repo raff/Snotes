@@ -274,7 +274,8 @@ given by its extension.
   once, from `$SHELL` as a login, interactive shell. A command is stopped after
   10 seconds or 20 MB of output; failure leaves the text alone. Replacing is
   greyed out in rich notes, and nothing is replaced if the text changed while
-  the command ran. Filters are kept in the user defaults, never with the notes.
+  the command ran. Filters are kept in the user defaults, never with the notes,
+  in the order they are dragged into in Settings.
 - **New from Clipboard** (⌃⌘V). RTF or HTML with styling makes a rich note, as a
   drop on the sidebar does. Other text makes a Markdown note if it looks like
   Markdown, else a plain one, whatever the setting says. Converting fixes a
@@ -346,19 +347,17 @@ only, for all Markdown notes at once; both is the default.
 - **Encode and decode** (any kind of note, with text selected). One floating
   window has a row of buttons for each. It offers the ways the selection decodes
   (`TextCoding`): JWT, hex, Base64 (standard or URL-safe), URL escapes and
-  Unicode escapes, besides the JSON, numbers and timestamps below. Only those
+  Unicode escapes, besides the numbers and timestamps below. Only those
   that succeed are listed. What the selection plainly is comes first, then what
   gives text. A short selection that only gives other bytes, such as an ordinary
   word read as Base64, is not preselected: the window shows the selection's own
   bytes. Results are text or a hexdump (the first 256 KB); the Text/Hex switch
   applies only to bytes that came out of the selection, not to dates, number
-  bases, JSON or a token's claims. A JWT's signature is not checked. Copy takes
+  bases or a token's claims. A JWT's signature is not checked. Copy takes
   what is shown. Replace uses what is selected in the result, or else all of it.
   Encoding is to Base64 (standard or URL-safe), URL escapes, Unicode escapes or
   hex. Everything is done locally, since tokens are sensitive.
-- **JSON and numbers.** A selected object or array is laid out over several
-  lines, or put on one. Only the spacing changes: key order and the way numbers
-  are written are kept. A whole number (up to 64 bits; decimal, `0x`, `0o` or
+- **Numbers.** A whole number (up to 64 bits; decimal, `0x`, `0o` or
   `0b`) is shown in all four bases.
 - **Timestamps.** An all-digit selection is read as an epoch time, in seconds up
   to 11 digits and milliseconds from 12 to 14, and shown first, as a local or a

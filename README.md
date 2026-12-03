@@ -38,11 +38,11 @@ maybe; see the [roadmap](ROADMAP.md).
   images, math and syntax-colored code
 - Filters: run the selection, or the whole note, through a shell command such
   as `sort` or `jq` (⌃⌘K replaces the text, ⌥⌘K puts the output in a new note).
-  Add your own in Settings
+  Add your own, and drag them into order, in Settings
 - Encode or decode the selection (⌃⌘E, the Edit menu or right-click): Base64,
   URL escapes, Unicode escapes, hex and JWT, as text or as a hexdump, and
-  epoch timestamps to dates and back; lay out JSON and show a number in other
-  bases. Nothing leaves your Mac
+  epoch timestamps to dates and back; show a number in other bases. Nothing
+  leaves your Mac
 - Export a note as PDF or HTML, and print it; a Markdown note comes out as its
   preview shows it
 - Drag a text file onto the list to import it

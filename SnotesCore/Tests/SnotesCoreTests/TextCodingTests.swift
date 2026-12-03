@@ -109,33 +109,6 @@ struct TextCodingTests {
         #expect(TextCoding.epochSeconds.encode(input) == nil)
     }
 
-    @Test func jsonIsLaidOutWithoutChangingItsContent() {
-        let input = #"{"b":1.50,"a":[true,null,"x, {y}: \" z"],"empty":{},"id":12345678901234567890}"#
-        let found = likeliest(input)
-
-        #expect(found?.coding == .json)
-        #expect(found?.text == #"""
-        {
-          "b": 1.50,
-          "a": [
-            true,
-            null,
-            "x, {y}: \" z"
-          ],
-          "empty": {},
-          "id": 12345678901234567890
-        }
-        """#)
-        #expect(TextCoding.conversion(for: found!.text!) == .minifiedJSON)
-        #expect(TextCoding.minifiedJSON.encode(found!.text!) == input)
-    }
-
-    @Test(arguments: ["{a: 1}", "[1,]", "\"text\"", "42", "{"])
-    func otherTextIsNotJSON(input: String) {
-        #expect(!Decoding.all(of: input).contains { $0.coding == .json })
-        #expect(TextCoding.minifiedJSON.encode(input) == nil)
-    }
-
     @Test(arguments: ["500", "0x1F4", "0o764", "0b1_1111_0100"])
     func aNumberIsShownInEveryBase(input: String) {
         let found = Decoding.all(of: input).first { $0.coding == .numberBases }

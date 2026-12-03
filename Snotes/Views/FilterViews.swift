@@ -109,10 +109,14 @@ struct FilterSettingsView: View {
     @State private var filters = FilterSettings.filters
 
     var body: some View {
-        Form {
-            Section {
+        VStack(alignment: .leading) {
+            // A List, not a Form: only a List lets its rows be dragged.
+            List {
                 ForEach($filters) { $filter in
                     HStack {
+                        Image(systemName: "line.3.horizontal")
+                            .foregroundStyle(.secondary)
+                            .help("Drag to reorder")
                         TextField("Name", text: $filter.name)
                             .frame(width: 150)
                         TextField("Command", text: $filter.command)
@@ -126,18 +130,19 @@ struct FilterSettingsView: View {
                     }
                     .labelsHidden()
                 }
-                HStack {
-                    Button("Add Filter") { filters.append(Filter(name: "", command: "")) }
-                    Spacer()
-                    Button("Restore Defaults") { filters = Filter.defaults }
-                }
-            } footer: {
-                Text("A filter is a shell command, run by /bin/sh with the selection (or the whole note) as its input. It finds programs with your shell’s PATH; aliases and shell functions are not available. Filters stay on this Mac.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                .onMove { filters.move(fromOffsets: $0, toOffset: $1) }
             }
+            HStack {
+                Button("Add Filter") { filters.append(Filter(name: "", command: "")) }
+                Spacer()
+                Button("Restore Defaults") { filters = Filter.defaults }
+            }
+            Text("A filter is a shell command, run by /bin/sh with the selection (or the whole note) as its input. It finds programs with your shell’s PATH; aliases and shell functions are not available. Drag to reorder. Filters stay on this Mac.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
-        .formStyle(.grouped)
+        .textFieldStyle(.roundedBorder)
+        .padding()
         .frame(width: 520, height: 360)
         .onChange(of: filters) { FilterSettings.filters = filters }
     }

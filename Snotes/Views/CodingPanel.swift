@@ -84,12 +84,8 @@ private struct CodingView: View {
         self.replace = replace
         let decodings = Decoding.all(of: input)
         self.decodings = decodings
-        // A date is most likely wanted as a number, and JSON that is already
-        // laid out, on one line.
-        let conversion = TextCoding.conversion(for: input)
-        let isLaidOut = decodings.first { $0.coding == .json }?.text
-            == input.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let conversion, conversion != .minifiedJSON || isLaidOut {
+        // A date is most likely wanted as a number.
+        if let conversion = TextCoding.conversion(for: input) {
             _choice = State(initialValue: .encode(conversion))
             _asHex = State(initialValue: false)
         } else {
@@ -115,7 +111,7 @@ private struct CodingView: View {
     }
 
     /// Whether the result is bytes that came out of the selection, to be seen
-    /// as text or as hex. A date, number bases, JSON or a token's claims are
+    /// as text or as hex. A date, number bases or a token's claims are
     /// written here, and their bytes mean nothing.
     private var canShowHex: Bool {
         guard case .decode(let coding?) = choice, text != nil else { return false }
@@ -146,7 +142,7 @@ private struct CodingView: View {
                         ForEach(TextCoding.forEncoding) { Text($0.name).tag(Choice.encode($0)) }
                     }
                 }
-                // A row of its own, only for a date or JSON: the one above is full.
+                // A row of its own, only for a date: the one above is full.
                 if let conversion = TextCoding.conversion(for: input) {
                     GridRow {
                         Text("Convert to:").fixedSize()
