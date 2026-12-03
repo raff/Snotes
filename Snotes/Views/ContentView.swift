@@ -3,9 +3,10 @@ import SnotesCore
 import SwiftUI
 
 struct ContentView: View {
+    @AppStorage(PreferenceKey.paneColor) private var paneColor = PaneTint.unset
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(NoteStore.self) private var store
     @Environment(NoteSearch.self) private var search
-    @Environment(\.colorScheme) private var colorScheme
     let editors: EditorPool
     @State private var noteToRename: Note.ID?
     @State private var columns = NavigationSplitViewVisibility.automatic
@@ -62,7 +63,8 @@ struct ContentView: View {
                 )
                     .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 400)
                     .scrollContentBackground(.hidden)
-                    .background { Color.sidebarTint.ignoresSafeArea() }
+                    .background { PaneTint(rgb: paneColor).color.ignoresSafeArea() }
+                    .environment(\.colorScheme, PaneTint(rgb: paneColor).colorScheme(in: colorScheme))
                     .toolbar {
                         Button("New Note", systemImage: "plus") {
                             search.query = ""
@@ -110,10 +112,6 @@ struct ContentView: View {
 }
 
 private extension Color {
-    /// Sets the note list apart from the editor in light mode, where both are
-    /// nearly white. Much darker would hide the grey selection of an unfocused
-    /// list. Dark mode is left to the system.
-    static let sidebarTint = Color(nsColor: .light(NSColor(white: 0.93, alpha: 1)))
     static let paneSeparator = Color(nsColor: .light(NSColor(white: 0.68, alpha: 1)))
 }
 

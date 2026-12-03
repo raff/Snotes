@@ -5,6 +5,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(NoteStore.self) private var store
     @AppStorage(PreferenceKey.theme) private var theme = AppTheme.system
+    @AppStorage(PreferenceKey.paneColor) private var paneColor = PaneTint.unset
     @AppStorage(PreferenceKey.fontFamily) private var fontFamily = EditorStyle.systemMonospaced
     @AppStorage(PreferenceKey.fontSize) private var fontSize = EditorStyle.defaultFontSize
     @AppStorage(PreferenceKey.tabWidth) private var tabWidth = EditorStyle.defaultTabWidth
@@ -26,6 +27,19 @@ struct SettingsView: View {
                     ForEach(AppTheme.allCases) { Text($0.name).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                LabeledContent("Sidebar and status bar") {
+                    Button("Default") { paneColor = PaneTint.unset }
+                        .disabled(paneColor == PaneTint.unset)
+                    ColorPicker("Sidebar and status bar color", selection: Binding(
+                        get: { PaneTint(rgb: paneColor).picked },
+                        set: {
+                            var tint = PaneTint(rgb: paneColor)
+                            tint.picked = $0
+                            paneColor = tint.rgb
+                        }
+                    ), supportsOpacity: false)
+                    .labelsHidden()
+                }
                 Toggle("Show status bar", isOn: $showsStatusBar)
             }
             Section("Editor") {

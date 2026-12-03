@@ -68,7 +68,9 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
       `.rtf` or `.md`
 - [x] The Format menu and Paste and Match Style are greyed out unless the note
       is rich
-- [ ] Choose the colors of the different panes (lower priority)
+- [ ] A color for the panes around the note: sidebar and status bar are
+      done (a color picker in Settings); the title bar is still to try. The editor and preview
+      keep the theme's colors
 
 ## v2 — rich text and rich paste
 

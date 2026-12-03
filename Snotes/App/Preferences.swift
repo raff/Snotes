@@ -1,9 +1,11 @@
 import AppKit
 import SnotesCore
+import SwiftUI
 
 /// Keys of the settings kept in the user defaults.
 enum PreferenceKey {
     static let theme = "theme"
+    static let paneColor = "paneColor"
     static let fontFamily = "editorFontFamily"
     static let fontSize = "editorFontSize"
     static let tabWidth = "editorTabWidth"
@@ -96,6 +98,56 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case .light: NSAppearance(named: .aqua)
         case .dark: NSAppearance(named: .darkAqua)
         }
+    }
+}
+
+/// The color of the sidebar and status bar, as chosen in Settings. The same in
+/// both themes; what is on it is drawn for a light or a dark background,
+/// whichever it is.
+struct PaneTint: Equatable {
+    /// The value stored when no color has been chosen.
+    static let unset = -1
+    /// What the default looks like in light mode.
+    private static let standardRGB = 0xEDEDED
+
+    /// 0xRRGGBB, or `unset`.
+    var rgb: Int
+
+    var isDefault: Bool { rgb == Self.unset }
+
+    /// The color scheme for what is drawn on the tint.
+    func colorScheme(in theme: ColorScheme) -> ColorScheme {
+        isDefault ? theme : prefersLightText(onRGB: rgb) ? .dark : .light
+    }
+
+    var color: Color {
+        guard isDefault else { return Color(nsColor: Self.nsColor(rgb)) }
+        // Sets the note list apart from the editor in light mode, where both
+        // are nearly white. Much darker would hide the grey selection of an
+        // unfocused list. Dark mode is left to the system.
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                ? .clear : Self.nsColor(Self.standardRGB)
+        })
+    }
+
+    /// For the color picker, which has no way to show "no color".
+    var picked: Color {
+        get { Color(nsColor: Self.nsColor(isDefault ? Self.standardRGB : rgb)) }
+        set {
+            guard let color = NSColor(newValue).usingColorSpace(.sRGB) else { return }
+            func byte(_ channel: CGFloat) -> Int { Int((min(max(channel, 0), 1) * 255).rounded()) }
+            rgb = byte(color.redComponent) << 16 | byte(color.greenComponent) << 8 | byte(color.blueComponent)
+        }
+    }
+
+    private static func nsColor(_ rgb: Int) -> NSColor {
+        NSColor(
+            srgbRed: CGFloat(rgb >> 16 & 0xFF) / 255,
+            green: CGFloat(rgb >> 8 & 0xFF) / 255,
+            blue: CGFloat(rgb & 0xFF) / 255,
+            alpha: 1
+        )
     }
 }
 
