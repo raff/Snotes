@@ -2,7 +2,8 @@ import AppKit
 import SnotesCore
 import UniformTypeIdentifiers
 
-/// Saving a note as PDF or HTML, and printing it.
+/// Saving a note as PDF or HTML, and printing it. A Markdown note comes out as
+/// its preview shows it (see `MarkdownExport`).
 @MainActor
 enum NoteExport {
     /// The text of a note as shown now, formatted if the note is rich.
@@ -106,6 +107,51 @@ enum NoteExport {
 
         """
         return Data(page.utf8)
+    }
+
+    // MARK: Markdown
+
+    static func printMarkdown(_ markdown: String, title: String) {
+        let info = printInfo()
+        renderingMarkdown(markdown, info: info, failure: "Could not print the note.") {
+            // False also means that the user cancelled.
+            _ = try await $0.print(info: info, title: title, showsPanel: true)
+        }
+    }
+
+    static func exportMarkdownPDF(_ markdown: String, title: String) {
+        guard let url = askWhere(title: title, type: .pdf) else { return }
+        let info = printInfo()
+        info.jobDisposition = .save
+        info.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = url
+        renderingMarkdown(markdown, info: info, failure: "Could not save the PDF.") {
+            if try await !$0.print(info: info, title: title, showsPanel: false) {
+                fail("Could not save the PDF.")
+            }
+        }
+    }
+
+    static func exportMarkdownHTML(_ markdown: String, title: String) {
+        guard let url = askWhere(title: title, type: .html) else { return }
+        renderingMarkdown(markdown, info: printInfo(), failure: "Could not save the file.") {
+            try await $0.html(title: title).write(to: url, options: .atomic)
+        }
+    }
+
+    private static func renderingMarkdown(
+        _ markdown: String,
+        info: NSPrintInfo,
+        failure: String,
+        then use: @escaping @MainActor (MarkdownExport) async throws -> Void
+    ) {
+        let width = info.paperSize.width - info.leftMargin - info.rightMargin
+        Task {
+            do {
+                try await use(MarkdownExport.rendered(markdown, width: width))
+            } catch {
+                fail("\(failure) \(error.localizedDescription)")
+            }
+        }
     }
 
     private static func askWhere(title: String, type: UTType) -> URL? {

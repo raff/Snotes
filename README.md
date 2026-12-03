@@ -33,7 +33,8 @@ maybe; see the [roadmap](ROADMAP.md).
 - Markdown notes: a preview beside the editor (⌥⌘P shows or hides it) that
   follows your typing and scrolling. It renders GitHub-style Markdown: tables,
   task lists, footnotes, definition lists, images, math and syntax-colored code
-- Export a note as PDF or HTML, and print it
+- Export a note as PDF or HTML, and print it; a Markdown note comes out as its
+  preview shows it
 - Drag a text file onto the list to import it
 - Text is never altered behind your back: no smart quotes, smart dashes or
   auto-correction

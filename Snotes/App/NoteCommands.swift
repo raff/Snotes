@@ -65,10 +65,26 @@ struct NoteCommands: Commands {
         selectedNote != nil && store.selectedDocument?.content == .text
     }
 
-    /// Hands the open note's text and title to an export or print action.
-    private func export(_ action: (NSAttributedString, String) -> Void) {
+    private enum Output { case pdf, html, printer }
+
+    private func export(to output: Output) {
         guard let note = selectedNote, let document = store.selectedDocument else { return }
-        action(NoteExport.content(of: document, in: editors.textView(for: document)), note.title)
+        let view = editors.textView(for: document)
+        if note.format == .markdown {
+            let markdown = view?.string ?? document.text
+            switch output {
+            case .pdf: NoteExport.exportMarkdownPDF(markdown, title: note.title)
+            case .html: NoteExport.exportMarkdownHTML(markdown, title: note.title)
+            case .printer: NoteExport.printMarkdown(markdown, title: note.title)
+            }
+            return
+        }
+        let text = NoteExport.content(of: document, in: view)
+        switch output {
+        case .pdf: NoteExport.exportPDF(text, title: note.title)
+        case .html: NoteExport.exportHTML(text, title: note.title, isRich: note.format == .richText)
+        case .printer: NoteExport.print(text, title: note.title)
+        }
     }
 
     private var selectedNote: Note? {
@@ -188,14 +204,12 @@ struct NoteCommands: Commands {
             .disabled(!isRichNoteOpen)
         }
         CommandGroup(replacing: .printItem) {
-            Button("Export as PDF…") { export { NoteExport.exportPDF($0, title: $1) } }
+            Button("Export as PDF…") { export(to: .pdf) }
                 .disabled(!canExport)
-            Button("Export as HTML…") {
-                export { NoteExport.exportHTML($0, title: $1, isRich: selectedNote?.format == .richText) }
-            }
+            Button("Export as HTML…") { export(to: .html) }
             .disabled(!canExport)
             Divider()
-            Button("Print…") { export { NoteExport.print($0, title: $1) } }
+            Button("Print…") { export(to: .printer) }
                 .keyboardShortcut("p")
                 .disabled(!canExport)
         }

@@ -321,11 +321,14 @@ Markdown notes at once.
 
 ## 9. Export, import and printing
 
-- **Export and print** (File menu; Print is ⌘P). A plain or Markdown note is
-  printed or saved as its text, in a monospaced font; for a Markdown note that is
-  the source, not the preview. A rich note keeps its formatting, and links in the
-  HTML. Pages are laid out with the older text engine, since only it draws
-  tables, and are always black on white.
+- **Export and print** (File menu; Print is ⌘P). A plain note is printed or
+  saved as its text, in a monospaced font. A rich note keeps its formatting, and
+  links in the HTML. Their pages are laid out with the older text engine, since
+  only it draws tables, and are always black on white.
+- **Markdown** comes out as the preview shows it, rendered by the preview's page
+  in a web view that is never on screen (`MarkdownExport`). It always uses the
+  light theme. The HTML is one file, with the styles and any math fonts inside
+  it, and runs no scripts.
 - **Import.** Dropping a text file on the sidebar or a note asks whether to copy
   or move it (⌥ copies without asking). Any file whose content is text counts,
   whatever its extension; an `.rtf` file must be valid RTF. One file at a time.
@@ -360,7 +363,8 @@ SnotesCore/          Swift package, shared with a future iPad app
   Tests/
 Snotes/              Mac app
   App/                 SnotesApp, AppDelegate (save on quit, focus loss, sleep),
-                       NoteCommands (menus), Preferences, NoteExport, NoteImport,
+                       NoteCommands (menus), Preferences, NoteExport, MarkdownExport,
+                       NoteImport,
                        FolderPicker
   Editor/              NoteEditor (one NSTextView per note), EditorPool,
                        EditorStatus, NoteTextView, RichFormatting,
