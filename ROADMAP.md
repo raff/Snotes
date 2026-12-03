@@ -211,19 +211,24 @@ that Snotes needs to know nothing about any language.
 - [ ] Filters run only when asked, never on save or paste
 - [ ] Rich notes: replacing is greyed out, as it would lose formatting
 
-To decide before building:
+Decided:
 
-- How a shortcut picks the filter: for example, each of the two opens a list of
-  filters, or repeats the last one used
-- The shortcuts themselves
-- The new note's kind and name, and whether rich notes may send output to one
-- With nothing selected in a Markdown note, what Format Code does with several
-  code blocks
+- Each of the two commands ("run filter", replacing or into a new note) opens a
+  short list of filters to type into, with the last one used preselected, so
+  that Return repeats it
+- The new note is the same kind as the source and named after it. A rich note
+  can send output to a new plain note
+- Format Code in a Markdown note needs the selection to be within one code block;
+  otherwise it is greyed out
+
+To decide before building: the two shortcuts.
 
 Sandboxing (App Store) conflicts with this: a sandboxed app cannot run the
 user's installed tools. The exception macOS offers, `NSUserUnixTask`, runs
 scripts the user puts in `~/Library/Application Scripts/<app id>/`; check how it
-works before relying on it.
+works before relying on it. One idea: a single script with two commands, one to
+list the available filters (such as the formatters installed) and one to run a
+filter by name.
 
 ## Ideas, unscheduled
 
