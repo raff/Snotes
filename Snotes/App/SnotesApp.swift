@@ -33,8 +33,8 @@ struct SnotesApp: App {
 extension NoteStore {
     /// Creates a note and puts the cursor in it.
     /// - Parameter format: nil for the format chosen in Settings.
-    func newNote(format: NoteFormat? = nil, focusing editors: EditorPool) {
-        if let document = newNote(format: format ?? .preferred) {
+    func newNote(format: NoteFormat? = nil, contents: Data = Data(), focusing editors: EditorPool) {
+        if let document = newNote(format: format ?? .preferred, contents: contents) {
             // A new note is to be typed in, which the preview alone does not allow.
             let defaults = UserDefaults.standard
             if defaults.string(forKey: PreferenceKey.markdownPanes) == MarkdownPanes.preview.rawValue {

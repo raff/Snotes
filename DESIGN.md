@@ -262,6 +262,10 @@ given by its extension.
   one item for each kind, with a fixed shortcut: ⌃⌘P plain, ⌃⌘R rich, ⌃⌘M
   Markdown. (The setting replaced an earlier plain/rich yes/no, which still
   applies until a choice is made.)
+- **New from Clipboard** (⌃⌘V). RTF or HTML with styling makes a rich note, as a
+  drop on the sidebar does. Other text makes a Markdown note if it looks like
+  Markdown, else a plain one, whatever the setting says. Converting fixes a
+  wrong guess.
 - **Converting** (File > Convert to, or the sidebar's context menu) makes a new
   file in the other format, moves the original to the Trash, and keeps the
   note's place among the favorites. Its choices are greyed out for a file with

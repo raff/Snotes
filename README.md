@@ -12,7 +12,8 @@ maybe; see the [roadmap](ROADMAP.md).
 
 - Three kinds of note: plain text, rich text and Markdown. ⌘N makes a note of
   the kind chosen in Settings; ⌃⌘P, ⌃⌘R and ⌃⌘M make a plain, rich or Markdown
-  one. A `.txt`, `.rtf` or `.md` note can be converted to another kind (File >
+  one; ⌃⌘V (File > New from Clipboard) makes a note from the clipboard: rich if
+  the text is formatted, else Markdown if it looks like it, else plain. A `.txt`, `.rtf` or `.md` note can be converted to another kind (File >
   Convert to, or right-click in the list)
 - Autosave while typing, when switching notes and on quit
 - Rename by editing the title in the top bar; ⌘⌫ in the list moves a note to

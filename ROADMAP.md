@@ -169,6 +169,12 @@ lossy. Test with real Word documents before promising any of those.
 
 ## Nice to have
 
+- [ ] If needed often: New from Clipboard makes a Markdown note, not a rich one,
+      from simply formatted HTML (only code, links, bold, italic and lists), as
+      copied from Slack. Today a link makes it rich, and converting that note
+      loses the link. Colors, tables and images would still make a rich note.
+      Slack's clipboard has HTML and plain text, no RTF.
+
 - [ ] Syntax highlighting in the editor itself, for plain notes (probably chosen
       by the file extension). Maybe not needed: a snippet can go in a fenced code
       block in a Markdown note, and the preview colors it. Not a programmer's

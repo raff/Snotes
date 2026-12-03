@@ -51,6 +51,31 @@ extension NoteStore {
         }
     }
 
+    /// Makes a note from what is on the clipboard: rich if the text there is
+    /// styled, otherwise Markdown or plain by the look of it.
+    func newNoteFromClipboard(focusing editors: EditorPool) {
+        let pasteboard = NSPasteboard.general
+        let styled: [(NSPasteboard.PasteboardType, NSAttributedString.DocumentType)] = [(.rtf, .rtf), (.html, .html)]
+        if let (type, documentType) = styled.first(where: { pasteboard.data(forType: $0.0) != nil }),
+           let rich = pasteboard.data(forType: type).flatMap({ Self.styledRichData($0, documentType) }) {
+            newNote(format: .richText, contents: rich, focusing: editors)
+        } else if let text = pasteboard.string(forType: .string), !text.isEmpty {
+            newNote(format: text.looksLikeMarkdown ? .markdown : .plainText, contents: Data(text.utf8), focusing: editors)
+        } else {
+            errorMessage = "The clipboard has no text."
+        }
+    }
+
+    /// RTF for a note from RTF or HTML data, or nil if it has no styling.
+    private static func styledRichData(_ data: Data, _ type: NSAttributedString.DocumentType) -> Data? {
+        let text = try? NSAttributedString(
+            data: data,
+            options: [.documentType: type, .characterEncoding: String.Encoding.utf8.rawValue],
+            documentAttributes: nil
+        )
+        return text.flatMap(NoteConversion.styledRichData(from:))
+    }
+
     /// Makes a note from text dropped on the sidebar.
     func importDroppedText(_ text: String) {
         guard !text.isEmpty else { return }
@@ -93,14 +118,7 @@ extension NoteStore {
             nonisolated(unsafe) let provider = provider
             provider.loadDataRepresentation(forTypeIdentifier: type.identifier) { data, _ in
                 Task { @MainActor in
-                    let text = data.flatMap {
-                        try? NSAttributedString(
-                            data: $0,
-                            options: [.documentType: documentType, .characterEncoding: String.Encoding.utf8.rawValue],
-                            documentAttributes: nil
-                        )
-                    }
-                    if let rich = text.flatMap(NoteConversion.styledRichData(from:)) {
+                    if let rich = data.flatMap({ Self.styledRichData($0, documentType) }) {
                         self.newNote(format: .richText, contents: rich)
                     } else {
                         self.importPlainDroppedText(from: provider)

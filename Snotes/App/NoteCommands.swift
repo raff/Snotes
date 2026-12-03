@@ -139,6 +139,11 @@ struct NoteCommands: Commands {
                 }
                 .keyboardShortcut(format.newNoteShortcut)
             }
+            Button("New from Clipboard") {
+                search.query = ""
+                store.newNoteFromClipboard(focusing: editors)
+            }
+            .keyboardShortcut("v", modifiers: [.command, .control])
             Menu("Convert to") {
                 Button("Plain Note") { convertSelectedNote(to: .plainText) }
                     .disabled(selectedNote?.format == .plainText)
