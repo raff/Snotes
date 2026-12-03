@@ -36,6 +36,9 @@ maybe; see the [roadmap](ROADMAP.md).
   scrolling (⌥⌘P cycles between editor, both and preview). It renders
   GitHub-style Markdown: tables, task lists, footnotes, definition lists,
   images, math and syntax-colored code
+- Filters: run the selection, or the whole note, through a shell command such
+  as `sort` or `jq` (⌃⌘K replaces the text, ⌥⌘K puts the output in a new note).
+  Add your own in Settings
 - Encode or decode the selection (⌃⌘E, the Edit menu or right-click): Base64,
   URL escapes, Unicode escapes, hex and JWT, as text or as a hexdump, and
   epoch timestamps to dates and back; lay out JSON and show a number in other

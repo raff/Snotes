@@ -24,8 +24,13 @@ struct SnotesApp: App {
         }
 
         Settings {
-            SettingsView()
-                .environment(delegate.store)
+            TabView {
+                SettingsView()
+                    .environment(delegate.store)
+                    .tabItem { Label("General", systemImage: "gearshape") }
+                FilterSettingsView()
+                    .tabItem { Label("Filters", systemImage: "terminal") }
+            }
         }
     }
 }

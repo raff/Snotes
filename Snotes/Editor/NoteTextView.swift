@@ -208,7 +208,27 @@ final class NoteTextView: NSTextView {
         } ?? menu.items.count
         menu.insertItem(.separator(), at: end)
         menu.insertItem(item, at: end + 1)
+        let filters = [
+            ("Filter…", #selector(filterText(_:)), NSEvent.ModifierFlags.control),
+            ("Filter into New Note…", #selector(filterTextIntoNewNote(_:)), .option),
+        ]
+        for (offset, (title, action, modifier)) in filters.enumerated() {
+            let filter = NSMenuItem(title: title, action: action, keyEquivalent: "k")
+            filter.keyEquivalentModifierMask = [.command, modifier]
+            filter.target = self
+            filter.image = NSImage(systemSymbolName: "terminal", accessibilityDescription: nil)
+            menu.insertItem(filter, at: end + 2 + offset)
+        }
         return menu
+    }
+
+    @objc private func filterText(_ sender: Any?) {
+        window?.makeFirstResponder(self)
+        NotificationCenter.default.post(name: .runFilter, object: false)
+    }
+
+    @objc private func filterTextIntoNewNote(_ sender: Any?) {
+        NotificationCenter.default.post(name: .runFilter, object: true)
     }
 
     @objc private func encodeOrDecodeSelection(_ sender: Any?) {
@@ -217,6 +237,8 @@ final class NoteTextView: NSTextView {
 
     override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
         if item.action == #selector(encodeOrDecodeSelection(_:)) { return selectedRange().length > 0 }
+        if item.action == #selector(filterText(_:)) { return !isRichText && isEditable }
+        if item.action == #selector(filterTextIntoNewNote(_:)) { return true }
         return super.validateUserInterfaceItem(item)
     }
 

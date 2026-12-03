@@ -196,29 +196,33 @@ lossy. Test with real Word documents before promising any of those.
 - [ ] Maybe: show the decoder in a pane that follows the selection and can keep
       several results, if looking around binary data turns out to be common
 
-## Filters (planned, not started)
+## Filters
 
 Run a command on the selection, such as a code formatter, `sort` or `jq`, so
 that Snotes needs to know nothing about any language.
 
-- [ ] A filter is a name, a command, and optionally the file types it is for
-- [ ] The selection, or the whole note if nothing is selected, is its input
-- [ ] The output replaces that text (undoable), or goes into a new note: two
+- [x] A filter is a name and a command, run by `/bin/sh` with the `PATH` of
+      the user's shell (asked once, at launch). The command can be changed in
+      the picker for one run, such as to give `jq` a selector; the picker then
+      offers it as Last Command
+- [ ] File types a filter is for
+- [x] The selection, or the whole note if nothing is selected, is its input
+- [x] The output replaces that text (undoable), or goes into a new note: two
       commands with their own shortcuts
-- [ ] An error or a time limit leaves the text untouched and shows the tool's
+- [x] An error or a time limit leaves the text untouched and shows the tool's
       message
-- [ ] Edit > Filter and the right-click menu; a filter whose tool is not found
-      is greyed out
-- [ ] Defaults: sort, sort without duplicates, and Format Code, which picks an
+- [x] Edit > Filter and the right-click menu
+- [ ] Grey out a filter whose tool is not found
+- [x] Defaults: sort, sort without duplicates, and Format JSON (`jq .`)
+- [ ] Format Code, which picks an
       installed formatter (`gofmt`, `ruff`, `shfmt`, `prettier`,
       `swift-format`...) from the file type or a Markdown block's language
-- [ ] Settings: the list of filters, where users add their own, and extra
-      folders to find tools in (an app started from the Finder does not have the
-      shell's `PATH`)
-- [ ] Filters are kept on each Mac, never in the iCloud notes folder: they are
+- [x] Settings: the list of filters, where users add their own
+- [ ] Extra folders to find tools in, if the shell's `PATH` is not enough
+- [x] Filters are kept on each Mac, never in the iCloud notes folder: they are
       commands that run with the user's permissions, and must not arrive by sync
-- [ ] Filters run only when asked, never on save or paste
-- [ ] Rich notes: replacing is greyed out, as it would lose formatting
+- [x] Filters run only when asked, never on save or paste
+- [x] Rich notes: replacing is greyed out, as it would lose formatting
 
 Decided:
 
@@ -230,7 +234,7 @@ Decided:
 - Format Code in a Markdown note needs the selection to be within one code block;
   otherwise it is greyed out
 
-To decide before building: the two shortcuts.
+Shortcuts: ⌃⌘K replaces the text, ⌥⌘K puts the output in a new note.
 
 Sandboxing (App Store) conflicts with this: a sandboxed app cannot run the
 user's installed tools. The exception macOS offers, `NSUserUnixTask`, runs

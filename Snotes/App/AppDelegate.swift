@@ -10,6 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppTheme.saved.apply()
+        // Starts asking for the shell's PATH, so the first filter need not wait.
+        _ = FilterSettings.shellPath
         let center = NotificationCenter.default
         for name in [NSApplication.didResignActiveNotification, NSWindow.didResignKeyNotification] {
             center.addObserver(self, selector: #selector(saveNow), name: name, object: nil)

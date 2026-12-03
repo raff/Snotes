@@ -231,6 +231,28 @@ public final class NoteStore {
         }
     }
 
+    /// Creates a note called `title`, or a numbered variant of it if taken, and
+    /// selects it.
+    /// - Parameter old: the filename whose extension a title without one takes.
+    @discardableResult
+    public func newNote(titled title: String, like old: String, contents: Data) -> NoteDocument? {
+        guard case .ready(let folder) = state,
+              let wanted = NoteName.filename(forTitle: title, replacing: old)
+        else { return nil }
+        do {
+            let others = try NoteFolder.notes(in: folder).map(\.id)
+            let url = folder.appending(path: NoteName.unused(wanted, among: others))
+            try NoteFile.create(url, containing: contents)
+            renameFavorite(nil, to: url.lastPathComponent)
+            show(try NoteFolder.notes(in: folder))
+            selection = url.lastPathComponent
+            return selectedDocument
+        } catch {
+            errorMessage = "Could not create a note. \(error.localizedDescription)"
+            return nil
+        }
+    }
+
     /// Renames a note's file to match `title`. Returns false if nothing was
     /// renamed.
     @discardableResult

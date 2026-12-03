@@ -98,6 +98,10 @@ struct NoteCommands: Commands {
         selectedNote?.format == .richText && store.selectedDocument?.content == .text
     }
 
+    private var hasText: Bool {
+        selectedNote != nil && store.selectedDocument?.content == .text
+    }
+
     private var hasSelection: Bool {
         guard let document = store.selectedDocument, document.content == .text else { return false }
         return editors.status(for: document).hasSelection
@@ -183,6 +187,13 @@ struct NoteCommands: Commands {
             Button("Encode/Decode Selection…") { showCodingPanel() }
                 .keyboardShortcut("e", modifiers: [.command, .control])
                 .disabled(!hasSelection)
+            Button("Filter…") { NotificationCenter.default.post(name: .runFilter, object: false) }
+                .keyboardShortcut("k", modifiers: [.command, .control])
+                // Replacing would lose a rich note's formatting.
+                .disabled(!hasText || isRichNoteOpen)
+            Button("Filter into New Note…") { NotificationCenter.default.post(name: .runFilter, object: true) }
+                .keyboardShortcut("k", modifiers: [.command, .option])
+                .disabled(!hasText)
         }
         CommandMenu("Format") {
             Group {

@@ -266,6 +266,12 @@ given by its extension.
   one item for each kind, with a fixed shortcut: ⌃⌘P plain, ⌃⌘R rich, ⌃⌘M
   Markdown. (The setting replaced an earlier plain/rich yes/no, which still
   applies until a choice is made.)
+- **Filters** (⌃⌘K replaces, ⌥⌘K makes a new note). The selection, or the whole
+  note, is the input of a `/bin/sh` command. The shell's `PATH` is asked for
+  once, from `$SHELL` as a login, interactive shell. A command is stopped after
+  10 seconds or 20 MB of output; failure leaves the text alone. Replacing is
+  greyed out in rich notes, and nothing is replaced if the text changed while
+  the command ran. Filters are kept in the user defaults, never with the notes.
 - **New from Clipboard** (⌃⌘V). RTF or HTML with styling makes a rich note, as a
   drop on the sidebar does. Other text makes a Markdown note if it looks like
   Markdown, else a plain one, whatever the setting says. Converting fixes a

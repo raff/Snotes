@@ -11,6 +11,7 @@ struct ContentView: View {
     @State private var noteToRename: Note.ID?
     @State private var columns = NavigationSplitViewVisibility.automatic
     @State private var wantsSearchFocus = false
+    @State private var filterJob: FilterJob?
 
     var body: some View {
         @Bindable var store = store
@@ -36,6 +37,16 @@ struct ContentView: View {
             .onReceive(NotificationCenter.default.publisher(for: .searchAllNotes)) { _ in
                 columns = .all
                 wantsSearchFocus = true
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .runFilter)) {
+                filterJob = FilterJob(store: store, editors: editors, intoNewNote: $0.object as? Bool ?? false)
+            }
+            .sheet(item: $filterJob) { job in
+                FilterPicker(intoNewNote: job.intoNewNote) { command in
+                    // An empty new note would not be listed under a search.
+                    if job.intoNewNote { search.query = "" }
+                    Task { await job.run(command, store: store) }
+                }
             }
             .onReceive(NotificationCenter.default.publisher(
                 for: NSApplication.didBecomeActiveNotification
