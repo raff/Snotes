@@ -12,7 +12,8 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 6. ~~Syntax highlighting, for the occasional snippet~~ (done in Markdown notes:
    fenced code blocks are colored in the preview. Coloring text in the editor
    itself is only a maybe; see Nice to have)
-7. App Store, which needs sandboxing (see Distribution)
+7. App Store, which needs sandboxing (see Distribution, and Filters for a
+   conflict)
 8. Low priority: pane colors (no-wrap mode is done)
 9. Maybe, with no iPad to use it on yet: the iPad app, then an iPhone app
 
@@ -185,6 +186,44 @@ lossy. Test with real Word documents before promising any of those.
       many more would need menus
 - [ ] Maybe: show the decoder in a pane that follows the selection and can keep
       several results, if looking around binary data turns out to be common
+
+## Filters (planned, not started)
+
+Run a command on the selection, such as a code formatter, `sort` or `jq`, so
+that Snotes needs to know nothing about any language.
+
+- [ ] A filter is a name, a command, and optionally the file types it is for
+- [ ] The selection, or the whole note if nothing is selected, is its input
+- [ ] The output replaces that text (undoable), or goes into a new note: two
+      commands with their own shortcuts
+- [ ] An error or a time limit leaves the text untouched and shows the tool's
+      message
+- [ ] Edit > Filter and the right-click menu; a filter whose tool is not found
+      is greyed out
+- [ ] Defaults: sort, sort without duplicates, and Format Code, which picks an
+      installed formatter (`gofmt`, `ruff`, `shfmt`, `prettier`,
+      `swift-format`...) from the file type or a Markdown block's language
+- [ ] Settings: the list of filters, where users add their own, and extra
+      folders to find tools in (an app started from the Finder does not have the
+      shell's `PATH`)
+- [ ] Filters are kept on each Mac, never in the iCloud notes folder: they are
+      commands that run with the user's permissions, and must not arrive by sync
+- [ ] Filters run only when asked, never on save or paste
+- [ ] Rich notes: replacing is greyed out, as it would lose formatting
+
+To decide before building:
+
+- How a shortcut picks the filter: for example, each of the two opens a list of
+  filters, or repeats the last one used
+- The shortcuts themselves
+- The new note's kind and name, and whether rich notes may send output to one
+- With nothing selected in a Markdown note, what Format Code does with several
+  code blocks
+
+Sandboxing (App Store) conflicts with this: a sandboxed app cannot run the
+user's installed tools. The exception macOS offers, `NSUserUnixTask`, runs
+scripts the user puts in `~/Library/Application Scripts/<app id>/`; check how it
+works before relying on it.
 
 ## Ideas, unscheduled
 
