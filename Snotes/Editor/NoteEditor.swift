@@ -138,18 +138,22 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         }
         textView.needsDisplay = true
         textView.scrollRangeToVisible(textView.selectedRange())
-        if wraps {
-            // Nothing is left to the side, but a view scrolled there stays
-            // there. The leftmost place allowed allows for the line numbers.
-            let clip = scrollView.contentView
-            var bounds = clip.bounds
-            bounds.origin.x = -scrollView.frame.width
-            clip.scroll(to: clip.constrainBoundsRect(bounds).origin)
-            scrollView.reflectScrolledClipView(clip)
-        }
+        // Nothing is left to the side, but a view scrolled there stays there.
+        if wraps { scrollToLeftEdge() }
+    }
+
+    /// The leftmost place allowed allows for the line numbers.
+    private func scrollToLeftEdge() {
+        let clip = scrollView.contentView
+        var bounds = clip.bounds
+        bounds.origin.x = -scrollView.frame.width
+        clip.scroll(to: clip.constrainBoundsRect(bounds).origin)
+        scrollView.reflectScrolledClipView(clip)
     }
 
     private func showLineNumbers(_ show: Bool) {
+        let clip = scrollView.contentView
+        let wasAtLeftEdge = clip.bounds.minX <= -clip.contentInsets.left + 1
         if show, scrollView.verticalRulerView as? LineNumberRuler == nil {
             scrollView.verticalRulerView = LineNumberRuler(textView: textView, scrollView: scrollView)
             scrollView.hasVerticalRuler = true
@@ -158,6 +162,9 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
         (scrollView.verticalRulerView as? LineNumberRuler)?.font = .monospacedDigitSystemFont(
             ofSize: max(9, style.fontSize * 0.85), weight: .regular
         )
+        // The line numbers coming or going moves the left edge.
+        scrollView.tile()
+        if wasAtLeftEdge { scrollToLeftEdge() }
     }
 
     var position: Position {

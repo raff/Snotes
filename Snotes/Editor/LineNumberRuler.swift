@@ -12,6 +12,8 @@ final class LineNumberRuler: NSRulerView {
         super.init(scrollView: scrollView, orientation: .verticalRuler)
         clientView = textView
         ruleThickness = 36
+        // Otherwise the ruler's own edge line is drawn across the whole window.
+        clipsToBounds = true
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(refresh), name: NSText.didChangeNotification, object: textView)
         center.addObserver(

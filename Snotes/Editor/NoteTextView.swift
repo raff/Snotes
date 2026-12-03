@@ -29,6 +29,19 @@ final class NoteTextView: NSTextView {
         storage.addAttribute(.paragraphStyle, value: pending.style, range: paragraph)
     }
 
+    // Showing the start of a line scrolls all the way left. Otherwise the
+    // margin, and part of the first character, can be left under the line
+    // numbers.
+    override func scrollToVisible(_ rect: NSRect) -> Bool {
+        var rect = rect
+        if let padding = textContainer?.lineFragmentPadding,
+           rect.minX <= textContainerInset.width + padding {
+            rect.origin.x = 0
+            rect.size.width = 1
+        }
+        return super.scrollToVisible(rect)
+    }
+
     // A file dropped on a note becomes a note of its own, rather than being
     // inserted. Text dropped here still goes into the note.
 
