@@ -83,6 +83,9 @@ collaborating with other people.
 
 ### Settings
 
+Three tabs: General (the settings below up to the rich notes' font), Notes (new
+notes' format and the notes folder) and Filters (section 7).
+
 | Setting | Choices | Default |
 |---|---|---|
 | Theme | System, light, dark. Applies to every window | System |

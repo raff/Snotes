@@ -3,7 +3,6 @@ import SnotesCore
 import SwiftUI
 
 struct SettingsView: View {
-    @Environment(NoteStore.self) private var store
     @AppStorage(PreferenceKey.theme) private var theme = AppTheme.system
     @AppStorage(PreferenceKey.paneColor) private var paneColor = PaneTint.unset
     @AppStorage(PreferenceKey.fontFamily) private var fontFamily = EditorStyle.systemMonospaced
@@ -12,8 +11,6 @@ struct SettingsView: View {
     @AppStorage(PreferenceKey.allFonts) private var allFonts = false
     @AppStorage(PreferenceKey.highlightsCurrentLine) private var highlightsCurrentLine = false
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
-    @AppStorage(PreferenceKey.newNotesAreRich) private var newNotesAreRich = false
-    @AppStorage(PreferenceKey.newNoteFormat) private var newNoteFormat = ""
     @AppStorage(PreferenceKey.richFontFamily) private var richFontFamily = EditorStyle.systemMonospaced
     @AppStorage(PreferenceKey.richFontSize) private var richFontSize = EditorStyle.defaultRichFontSize
     @AppStorage(PreferenceKey.richSystemFontsOnly) private var richSystemFontsOnly = false
@@ -71,26 +68,6 @@ struct SettingsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            Section("Notes") {
-                Picker("New notes are", selection: Binding(
-                    get: { NoteFormat.chosen(setting: newNoteFormat, wasRich: newNotesAreRich) },
-                    set: { newNoteFormat = $0.settingName }
-                )) {
-                    Text("Plain text").tag(NoteFormat.plainText)
-                    Text("Rich text").tag(NoteFormat.richText)
-                    Text("Markdown").tag(NoteFormat.markdown)
-                }
-                .pickerStyle(.segmented)
-                LabeledContent("Notes folder") {
-                    Text(folderPath)
-                        .textSelection(.enabled)
-                        .foregroundStyle(.secondary)
-                }
-                Button("Choose Folder…") { store.chooseFolderWithPanel() }
-                Text("Changing the folder does not move existing notes.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
         }
         .formStyle(.grouped)
         .frame(width: 520)
@@ -125,6 +102,41 @@ struct SettingsView: View {
             return richFamilies
         }
         return richFamilies + [richFontFamily]
+    }
+}
+
+/// The settings about notes as files, which are seldom changed.
+struct NoteSettingsView: View {
+    @Environment(NoteStore.self) private var store
+    @AppStorage(PreferenceKey.newNotesAreRich) private var newNotesAreRich = false
+    @AppStorage(PreferenceKey.newNoteFormat) private var newNoteFormat = ""
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("New notes are", selection: Binding(
+                    get: { NoteFormat.chosen(setting: newNoteFormat, wasRich: newNotesAreRich) },
+                    set: { newNoteFormat = $0.settingName }
+                )) {
+                    Text("Plain text").tag(NoteFormat.plainText)
+                    Text("Rich text").tag(NoteFormat.richText)
+                    Text("Markdown").tag(NoteFormat.markdown)
+                }
+                .pickerStyle(.segmented)
+                LabeledContent("Notes folder") {
+                    Text(folderPath)
+                        .textSelection(.enabled)
+                        .foregroundStyle(.secondary)
+                }
+                Button("Choose Folder…") { store.chooseFolderWithPanel() }
+                Text("Changing the folder does not move existing notes.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 520)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var folderPath: String {

@@ -28,6 +28,9 @@ struct SnotesApp: App {
                 SettingsView()
                     .environment(delegate.store)
                     .tabItem { Label("General", systemImage: "gearshape") }
+                NoteSettingsView()
+                    .environment(delegate.store)
+                    .tabItem { Label("Notes", systemImage: "note.text") }
                 FilterSettingsView()
                     .tabItem { Label("Filters", systemImage: "terminal") }
             }
