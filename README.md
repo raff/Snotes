@@ -31,9 +31,10 @@ maybe; see the [roadmap](ROADMAP.md).
 - Status bar with line, column, character and word counts (⌘/)
 - Rich notes: fonts, styles, colors, alignment, nested lists and links, with a
   format bar; pasted text keeps its formatting (⌥⇧⌘V pastes as plain text)
-- Markdown notes: a preview beside the editor (⌥⌘P shows or hides it) that
-  follows your typing and scrolling. It renders GitHub-style Markdown: tables,
-  task lists, footnotes, definition lists, images, math and syntax-colored code
+- Markdown notes: a preview beside the editor that follows your typing and
+  scrolling (⌥⌘P cycles between editor, both and preview). It renders
+  GitHub-style Markdown: tables, task lists, footnotes, definition lists,
+  images, math and syntax-colored code
 - Encode or decode the selection (⌃⌘E, the Edit menu or right-click): Base64,
   URL escapes, Unicode escapes, hex and JWT, as text or as a hexdump, and
   epoch timestamps to dates and back; lay out JSON and show a number in other

@@ -29,6 +29,11 @@ final class NoteTextView: NSTextView {
         storage.addAttribute(.paragraphStyle, value: pending.style, range: paragraph)
     }
 
+    // Hidden beside a Markdown preview shown alone, it takes no typing.
+    override func becomeFirstResponder() -> Bool {
+        !isHiddenOrHasHiddenAncestor && super.becomeFirstResponder()
+    }
+
     // Showing the start of a line scrolls all the way left. Otherwise the
     // margin, and part of the first character, can be left under the line
     // numbers.

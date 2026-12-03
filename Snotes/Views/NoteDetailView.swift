@@ -19,7 +19,7 @@ struct NoteDetailView: View {
     @AppStorage(PreferenceKey.richFontSize) private var richFontSize = EditorStyle.defaultRichFontSize
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
     @AppStorage(PreferenceKey.showsFormatBar) private var showsFormatBar = true
-    @AppStorage(PreferenceKey.showsMarkdownPreview) private var showsMarkdownPreview = true
+    @AppStorage(PreferenceKey.markdownPanes) private var markdownPanes = MarkdownPanes.both
 
     var body: some View {
         if let document = store.selectedDocument {
@@ -62,7 +62,7 @@ struct NoteDetailView: View {
                             revision: document.revision,
                             isLocked: document.isLockedForMissingFonts,
                             style: style,
-                            showsPreview: showsMarkdownPreview
+                            panes: markdownPanes
                         )
                     } else {
                         editor
@@ -92,10 +92,10 @@ struct NoteDetailView: View {
                         ToolbarSpacer(.flexible, placement: .primaryAction)
                     }
                     ToolbarItem(placement: .primaryAction) {
-                        Button { showsMarkdownPreview.toggle() } label: {
+                        Button { markdownPanes = markdownPanes.next } label: {
                             Image(systemName: "sidebar.right")
                         }
-                        .help(showsMarkdownPreview ? "Hide Markdown Preview" : "Show Markdown Preview")
+                        .help(markdownPanes.next.command)
                     }
                 }
             }

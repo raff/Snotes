@@ -3,7 +3,7 @@ import SnotesCore
 import SwiftUI
 
 /// A Markdown note's editor with its preview beside it. Built in AppKit so that
-/// the editor never moves when the preview comes and goes, and so that the
+/// the editor never moves when the preview comes and goes beside it, and so that the
 /// divider can start at the middle and remember where it was put.
 struct MarkdownSplitView: NSViewRepresentable {
     let editors: EditorPool
@@ -11,7 +11,7 @@ struct MarkdownSplitView: NSViewRepresentable {
     let revision: Int
     let isLocked: Bool
     let style: EditorStyle
-    let showsPreview: Bool
+    let panes: MarkdownPanes
 
     func makeCoordinator() -> MarkdownSplitCoordinator { MarkdownSplitCoordinator() }
 
@@ -39,7 +39,7 @@ struct MarkdownSplitView: NSViewRepresentable {
         // The editor first, so that the preview finds its scroll view.
         editors.show(document, in: coordinator.editorHost, style: style, isLocked: isLocked)
         (coordinator.previewHost as? NSHostingView<MarkdownPreview>)?.rootView = preview
-        coordinator.setPreviewVisible(showsPreview)
+        coordinator.show(panes)
     }
 
     private var preview: MarkdownPreview {

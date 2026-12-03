@@ -16,10 +16,32 @@ enum PreferenceKey {
     static let newNotesAreRich = "newNotesAreRich"
     static let newNoteFormat = "newNoteFormat"
     static let showsFormatBar = "showsFormatBar"
-    static let showsMarkdownPreview = "showsMarkdownPreview"
+    static let markdownPanes = "markdownPanes"
     static let richFontFamily = "richFontFamily"
     static let richFontSize = "richFontSize"
     static let richSystemFontsOnly = "richSystemFontsOnly"
+}
+
+/// What a Markdown note shows, in the order they are cycled through.
+enum MarkdownPanes: String {
+    case editor, both, preview
+
+    var next: Self {
+        switch self {
+        case .editor: .both
+        case .both: .preview
+        case .preview: .editor
+        }
+    }
+
+    /// The command that shows this.
+    var command: String {
+        switch self {
+        case .editor: "Show Editor Only"
+        case .both: "Show Editor and Preview"
+        case .preview: "Show Preview Only"
+        }
+    }
 }
 
 extension NoteFormat {

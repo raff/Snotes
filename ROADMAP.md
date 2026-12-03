@@ -124,7 +124,8 @@ lossy. Test with real Word documents before promising any of those.
 - [x] Convert to... in the sidebar's right-click menu too, not only in the File
       menu
 - [x] Preview, side by side, updating as you type and following the scroll
-      position; View > Hide Markdown Preview (⌥⌘P), or the toolbar button
+      position; ⌥⌘P, the View menu, or the toolbar button cycle through editor
+      only, both, and preview only
 - [x] Renderer: a web view with markdown-it, KaTeX and highlight.js bundled in
       the app (`Resources/Preview`), so it works offline. GitHub-style: tables,
       task lists, definition lists, footnotes, math, images, syntax-colored

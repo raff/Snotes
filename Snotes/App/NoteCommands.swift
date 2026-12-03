@@ -38,7 +38,7 @@ struct NoteCommands: Commands {
     @AppStorage(PreferenceKey.wrapsLines) private var wrapsLines = true
     @AppStorage(PreferenceKey.showsLineNumbers) private var showsLineNumbers = false
     @AppStorage(PreferenceKey.showsFormatBar) private var showsFormatBar = true
-    @AppStorage(PreferenceKey.showsMarkdownPreview) private var showsMarkdownPreview = true
+    @AppStorage(PreferenceKey.markdownPanes) private var markdownPanes = MarkdownPanes.both
 
     /// Goes to the next match of the search in the open note, or else in the
     /// next note of the results, wrapping around.
@@ -247,8 +247,8 @@ struct NoteCommands: Commands {
             }
             // Rich notes have no line numbers and always wrap.
             .disabled(selectedNote == nil || selectedNote?.format == .richText)
-            Button(showsMarkdownPreview ? "Hide Markdown Preview" : "Show Markdown Preview") {
-                showsMarkdownPreview.toggle()
+            Button(markdownPanes.next.command) {
+                markdownPanes = markdownPanes.next
             }
             .keyboardShortcut("p", modifiers: [.command, .option])
             .disabled(selectedNote?.format != .markdown)

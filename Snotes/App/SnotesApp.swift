@@ -35,6 +35,11 @@ extension NoteStore {
     /// - Parameter format: nil for the format chosen in Settings.
     func newNote(format: NoteFormat? = nil, focusing editors: EditorPool) {
         if let document = newNote(format: format ?? .preferred) {
+            // A new note is to be typed in, which the preview alone does not allow.
+            let defaults = UserDefaults.standard
+            if defaults.string(forKey: PreferenceKey.markdownPanes) == MarkdownPanes.preview.rawValue {
+                defaults.set(MarkdownPanes.both.rawValue, forKey: PreferenceKey.markdownPanes)
+            }
             editors.focusWhenShown(document)
         }
     }

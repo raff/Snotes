@@ -58,7 +58,7 @@ collaborating with other people.
 | Search all notes | ⇧⌘F focuses the sidebar field. ↑ ↓ move through results, Return goes to the match, Esc clears. A new note also clears it |
 | Show in Finder | Context menu |
 | Format (rich notes) | The Format menu and the format bar above the text (section 7) |
-| Markdown preview | ⌥⌘P, View > Hide/Show Markdown Preview, or the toolbar button (section 8) |
+| Markdown preview | ⌥⌘P, the View menu, or the toolbar button cycle through editor only, both, and preview only (section 8) |
 | Encode, decode | ⌃⌘E, Edit > Encode/Decode Selection… or right-click in the note (section 9) |
 | Export, print | File > Export as PDF…, Export as HTML…, Print… (⌘P) (section 9) |
 | Import | Drop a text file on the list or on a note (asks copy or move; ⌥ copies); drop text on the list for a new note |
@@ -286,9 +286,9 @@ given by its extension.
 
 ## 8. Markdown
 
-A `.md` note is a plain-text note with a preview beside the editor. The preview
-is shown or hidden with ⌥⌘P, the View menu or the toolbar button, for all
-Markdown notes at once.
+A `.md` note is a plain-text note with a preview beside the editor. ⌥⌘P, the
+View menu or the toolbar button cycle through editor only, both, and preview
+only, for all Markdown notes at once; both is the default.
 
 - **Rendering.** A `WKWebView` shows a page kept in the app's resources
   (`Resources/Preview`), served under its own URL scheme, `snotes-preview`, by
@@ -312,15 +312,17 @@ Markdown notes at once.
   `NSSplitView`, with `MarkdownSplitCoordinator` looking after the divider. It
   starts at half the width, remembers where it was dragged (one proportion for
   all notes, saved only for a drag), keeps at least 200 pt for each pane, and
-  keeps the proportions when the window is resized. With the preview hidden, the
-  preview is taken out of the split view, since a hidden pane's divider would
-  still be drawn.
+  keeps the proportions when the window is resized. It shows the editor, both,
+  or the preview, cycled by one command. A hidden preview is taken out of the
+  split view. A hidden editor stays in it, so that its position can still be
+  restored, but takes no typing; a new note brings it back.
 - **Libraries.** Copied unchanged into `Resources/Preview/lib` (versions in its
   README) so that nothing is fetched at run time. Their licenses are in
   `THIRD-PARTY-NOTICES.md`, which is also inside the app, with a short list in
   the About window (`Resources/Credits.html`). The KaTeX fonts are under the SIL
   Open Font License, not MIT.
-- **Not done.** Relative images.
+- **Not done.** Relative images. With the preview alone, Find and search
+  highlighting act on the hidden editor and are not seen.
 
 ## 9. Encode and decode, export, import and printing
 
@@ -435,7 +437,7 @@ Rules that keep later features cheap:
   encoding and decoding.
 - The Markdown preview page and the split view are checked by hand: rendering a
   sample document (tables, task lists, math, code, definition lists, images),
-  dragging the divider, hiding and showing the preview.
+  dragging the divider, cycling through editor, both and preview.
 - Manual: type then quit immediately; edit the same note on two Macs while one
   is offline; edit a file in another editor while it is open; evict a file with
   "Remove Download" and open and search it.
@@ -457,3 +459,4 @@ Rules that keep later features cheap:
 | 2026-12-02 | A Markdown note is exported and printed as its preview shows it, always in the light theme |
 | 2026-12-02 | Encode and decode share one floating window, not a pane: it is a quick look, and a pane would compete with the Markdown preview |
 | 2026-12-02 | Line numbers and wrapping are View menu items, not settings |
+| 2026-12-02 | One command cycles a Markdown note through editor, both and preview, rather than a button or menu item for each |
