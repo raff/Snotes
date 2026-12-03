@@ -73,7 +73,7 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
 
 - [x] Per-note format: plain (`.txt`) or rich (`.rtf`; `.rtfd` once it has images)
       — `.rtf` files open as rich notes
-- [x] "New Rich Note" command (⇧⌘N); default format setting in Settings,
+- [x] "New Rich Note" command (⇧⌘N, since replaced by ⌃⌘R); default format setting in Settings,
       which flips the command to "New Plain Note"
 - [x] Font, style, color and list controls: a Format menu and a format bar
       above the text (Bold, Italic, Underline, alignment including justify,
@@ -118,12 +118,12 @@ lossy. Test with real Word documents before promising any of those.
 
 ## v4 — Markdown
 
-- [x] `.md` notes: File > New Markdown Note (⌥⌘N), File > Convert to; the `.md` is
+- [x] `.md` notes: File > New Markdown Note (⌥⌘N, since replaced by ⌃⌘M), File > Convert to; the `.md` is
       hidden in titles, with an "m" icon in the list. Edited as plain text for now.
 - [x] Convert to... in the sidebar's right-click menu too, not only in the File
       menu
 - [x] Preview, side by side, updating as you type and following the scroll
-      position; View > Hide Markdown Preview (⌥⌘P), or the × on the pane
+      position; View > Hide Markdown Preview (⌥⌘P), or the toolbar button
 - [x] Renderer: a web view with markdown-it, KaTeX and highlight.js bundled in
       the app (`Resources/Preview`), so it works offline. GitHub-style: tables,
       task lists, definition lists, footnotes, math, images, syntax-colored
@@ -139,7 +139,7 @@ lossy. Test with real Word documents before promising any of those.
 - [ ] Porting notes: `SnotesCore` and the preview page (`Resources/Preview`) carry
       over. The AppKit parts need UIKit versions: the editor (`NSTextView`,
       the line-number ruler, `EditorPool`, the format bar), fonts and RTF
-      conversion, the split view (`NSSplitView`; a SwiftUI divider would be
+      conversion, the encode/decode window, Markdown export, the split view (`NSSplitView`; a SwiftUI divider would be
       portable), and the web view wrapper. On iPad, a toggle between edit and
       preview may suit better than side by side.
 - [ ] Test change detection and downloading of evicted files

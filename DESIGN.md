@@ -4,8 +4,8 @@ A macOS notes/snippets app: list of notes on the left, editor on the right.
 No Save dialogs. Notes are ordinary files in iCloud Drive.
 
 Status: **v1 implemented**, and since then rich text, Markdown with a preview,
-export and import, regular-expression search and signed builds (sections 7 to
-10). The checklist and what is next are in [ROADMAP.md](ROADMAP.md).
+export and import, encoding and decoding of text, regular-expression search and
+signed builds (sections 7 to 10). The checklist and what is next are in [ROADMAP.md](ROADMAP.md).
 
 Sections 1 to 6 describe v1, and are corrected where later work changed them.
 
@@ -23,8 +23,8 @@ In v1:
 Not in v1: rich text, Markdown preview, line numbers, folders/tags, multiple
 windows, iPad. v1 should not make any of these harder to add.
 
-Added since: rich text, Markdown with a preview, line numbers, export, import
-and printing (sections 7 to 9). Folders/tags and multiple windows are not
+Added since: rich text, Markdown with a preview, line numbers, no-wrap mode,
+encoding and decoding, export, import and printing (sections 7 to 9). Folders/tags and multiple windows are not
 planned; an iPad app is a maybe.
 
 "Sharing" means syncing between the owner's own Macs (and later an iPad), not
@@ -74,8 +74,8 @@ collaborating with other people.
   or by date modified or created, newest first (View > Sort Notes By; the choice
   is remembered on each Mac). Search results follow the same order.
 - Editor defaults: monospaced font, soft wrap on (View > Wrap Lines turns it off
-  for plain and Markdown notes), and **smart quotes, smart
-  dashes, auto-correct and text replacement off** so snippets are not altered.
+  for plain and Markdown notes), and **smart quotes, smart dashes, auto-correct
+  and text replacement off** so snippets are not altered.
 - The app reopens on the last selected note, with cursor and scroll restored.
 
 ### Settings
@@ -92,8 +92,8 @@ collaborating with other people.
 | New notes are | Plain text, rich text or Markdown | Plain text |
 
 - Line numbers and line wrapping are in the View menu, not in Settings (View >
-  Show Line Numbers, ⌃⌘L, off by default; View > Wrap Lines, ⌃⌘W, on). Both are for plain
-  and Markdown notes.
+  Show Line Numbers, ⌃⌘L, off by default; View > Wrap Lines, ⌃⌘W, on). Both are
+  for plain and Markdown notes.
 - Settings are kept per Mac and apply to all notes at once. Font and tab width
   change only how text is shown, never the file.
 - The plain-text editor offers fixed-width fonts only (unless Show all fonts is
@@ -320,22 +320,23 @@ Markdown notes at once.
   `THIRD-PARTY-NOTICES.md`, which is also inside the app, with a short list in
   the About window (`Resources/Credits.html`). The KaTeX fonts are under the SIL
   Open Font License, not MIT.
-- **Not done.** Relative images; exporting or printing the rendered preview
-  (export gives the Markdown source, section 9).
+- **Not done.** Relative images.
 
-## 9. Export, import and printing
+## 9. Encode and decode, export, import and printing
 
 - **Encode and decode** (any kind of note, with text selected). One floating
-  window has a row of buttons for each. It offers the ways the selection decodes (`TextCoding`): JWT,
-  hex, Base64 (standard or URL-safe), URL escapes and Unicode escapes. Only
-  those that succeed are listed. The first that gives text is chosen; a short
-  selection that only gives other bytes, such as an ordinary word read as
-  Base64, is not, and the window shows the selection's own bytes. Results are
-  text or a hexdump (the first 256 KB); the Text/Hex switch applies only to
-  bytes that came out of the selection, not to dates, number bases, JSON or a
-  token's claims. A JWT's signature is not checked. Copy takes what is shown.
-  Replace uses what is selected in the result, or else all of it. Encoding has the same formats,
-  except JWT. Everything is done locally, since tokens are sensitive.
+  window has a row of buttons for each. It offers the ways the selection decodes
+  (`TextCoding`): JWT, hex, Base64 (standard or URL-safe), URL escapes and
+  Unicode escapes, besides the JSON, numbers and timestamps below. Only those
+  that succeed are listed. What the selection plainly is comes first, then what
+  gives text. A short selection that only gives other bytes, such as an ordinary
+  word read as Base64, is not preselected: the window shows the selection's own
+  bytes. Results are text or a hexdump (the first 256 KB); the Text/Hex switch
+  applies only to bytes that came out of the selection, not to dates, number
+  bases, JSON or a token's claims. A JWT's signature is not checked. Copy takes
+  what is shown. Replace uses what is selected in the result, or else all of it.
+  Encoding is to Base64 (standard or URL-safe), URL escapes, Unicode escapes or
+  hex. Everything is done locally, since tokens are sensitive.
 - **JSON and numbers.** A selected object or array is laid out over several
   lines, or put on one. Only the spacing changes: key order and the way numbers
   are written are kept. A whole number (up to 64 bits; decimal, `0x`, `0o` or
@@ -346,7 +347,6 @@ Markdown notes at once.
   first (`2026-01-31`, with an optional time and zone; local if it names none)
   converts to epoch milliseconds if its time has a fraction of a second, and to
   seconds otherwise.
-
 - **Export and print** (File menu; Print is ⌘P). A plain note is printed or
   saved as its text, in a monospaced font. A rich note keeps its formatting, and
   links in the HTML. Their pages are laid out with the older text engine, since
@@ -384,8 +384,8 @@ SnotesCore/          Swift package, shared with a future iPad app
                        FolderLocator, NoteStore (+Favorites), NoteDocument
                        (autosave, conflicts), SaveSchedule, NoteFile (coordinated
                        I/O), TextFileFormat, RichText, NoteSearch, TextSearch,
-                       NoteTextCache, TextStatistics, FolderWatcher, FileSystem,
-                       ConflictCopy, ConflictResolver, FavoritesFile
+                       NoteTextCache, TextStatistics, TextCoding, FolderWatcher,
+                       FileSystem, ConflictCopy, ConflictResolver, FavoritesFile
   Tests/
 Snotes/              Mac app
   App/                 SnotesApp, AppDelegate (save on quit, focus loss, sleep),
@@ -431,7 +431,8 @@ Rules that keep later features cheap:
 ## 13. Testing
 
 - Unit: naming, title sanitising, collisions, save timing, every row of the
-  conflict table, search matching, note formats and conversion between them.
+  conflict table, search matching, note formats and conversion between them,
+  encoding and decoding.
 - The Markdown preview page and the split view are checked by hand: rendering a
   sample document (tables, task lists, math, code, definition lists, images),
   dragging the divider, hiding and showing the preview.
@@ -453,3 +454,6 @@ Rules that keep later features cheap:
 | 2026-12-01 | Editor and preview sit in an AppKit `NSSplitView`; SwiftUI's `HSplitView` cannot set or report the divider. One remembered proportion for all notes |
 | 2026-12-01 | Releases are signed with Developer ID and notarized by `make release`. Nothing secret is in the repository |
 | 2026-12-01 | Bundled libraries come with their licenses (`THIRD-PARTY-NOTICES.md`, also in the app and the About window) |
+| 2026-12-02 | A Markdown note is exported and printed as its preview shows it, always in the light theme |
+| 2026-12-02 | Encode and decode share one floating window, not a pane: it is a quick look, and a pane would compete with the Markdown preview |
+| 2026-12-02 | Line numbers and wrapping are View menu items, not settings |
