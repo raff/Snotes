@@ -27,10 +27,10 @@ struct SettingsView: View {
                     ForEach(AppTheme.allCases) { Text($0.name).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                LabeledContent("Sidebar and status bar") {
+                LabeledContent("Title bar, sidebar and status bar") {
                     Button("Default") { paneColor = PaneTint.unset }
                         .disabled(paneColor == PaneTint.unset)
-                    ColorPicker("Sidebar and status bar color", selection: Binding(
+                    ColorPicker("Title bar, sidebar and status bar color", selection: Binding(
                         get: { PaneTint(rgb: paneColor).picked },
                         set: {
                             var tint = PaneTint(rgb: paneColor)

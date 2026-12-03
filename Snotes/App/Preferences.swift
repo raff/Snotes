@@ -101,7 +101,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
     }
 }
 
-/// The color of the sidebar and status bar, as chosen in Settings. The same in
+/// The color of the title bar, sidebar and status bar, as chosen in Settings. The same in
 /// both themes; what is on it is drawn for a light or a dark background,
 /// whichever it is.
 struct PaneTint: Equatable {

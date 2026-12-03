@@ -26,7 +26,7 @@ maybe; see the [roadmap](ROADMAP.md).
 - Any text file is a note, not only the three kinds: source code, CSV,
   configuration files and so on open as plain text, keep their extension, and
   show it in the list. Only `.txt`, `.rtf` and `.md` are hidden
-- Light, dark or system theme; a color of your choice for the sidebar and status bar; choice of fonts, size and tab width; optional
+- Light, dark or system theme; a color of your choice for the title bar, sidebar and status bar; choice of fonts, size and tab width; optional
   current-line highlight; line numbers (⌃⌘L) and line wrapping (⌃⌘W); sort by
   title, modified or created
 - Status bar with line, column, character and word counts (⌘/)

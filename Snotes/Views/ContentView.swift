@@ -50,6 +50,8 @@ struct ContentView: View {
         colorScheme == .light && columns != .detailOnly ? 6 : 0
     }
 
+    private var tint: PaneTint { PaneTint(rgb: paneColor) }
+
     @ViewBuilder private var content: some View {
         switch store.state {
         case .loading:
@@ -63,8 +65,8 @@ struct ContentView: View {
                 )
                     .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 400)
                     .scrollContentBackground(.hidden)
-                    .background { PaneTint(rgb: paneColor).color.ignoresSafeArea() }
-                    .environment(\.colorScheme, PaneTint(rgb: paneColor).colorScheme(in: colorScheme))
+                    .background { tint.color.ignoresSafeArea() }
+                    .environment(\.colorScheme, tint.colorScheme(in: colorScheme))
                     .toolbar {
                         Button("New Note", systemImage: "plus") {
                             search.query = ""
@@ -79,6 +81,17 @@ struct ContentView: View {
                     leadingInset: separatorInset
                 )
                     .padding(.leading, separatorInset)
+                    .overlay(alignment: .top) {
+                        if !tint.isDefault {
+                            // The title bar above the note.
+                            GeometryReader { area in
+                                tint.color
+                                    .frame(height: area.safeAreaInsets.top)
+                                    .offset(y: -area.safeAreaInsets.top)
+                            }
+                            .allowsHitTesting(false)
+                        }
+                    }
                     .overlay(alignment: .leading) {
                         if separatorInset > 0 {
                             // Only vertically: the pane can reach under the sidebar.
@@ -89,11 +102,29 @@ struct ContentView: View {
                         }
                     }
                     .background {
-                        Color(nsColor: .textBackgroundColor)
-                            .opacity(separatorInset > 0 ? 1 : 0)
-                            .ignoresSafeArea(edges: .vertical)
+                        // The gap before the line takes the sidebar's color, if
+                        // one was chosen.
+                        HStack(spacing: 0) {
+                            (tint.isDefault ? Color(nsColor: .textBackgroundColor) : tint.color)
+                                .frame(width: separatorInset)
+                            Color(nsColor: .textBackgroundColor)
+                        }
+                        // Also with a color chosen, or it would show through
+                        // what is clear, such as the Markdown preview.
+                        .opacity(separatorInset > 0 || !tint.isDefault ? 1 : 0)
+                        .ignoresSafeArea(edges: .vertical)
                     }
             }
+            // With a color chosen, the system's title bar is left clear: its
+            // background would cut off the top of the sidebar's outline. The
+            // color there is the window's, the sidebar's and, over the note,
+            // the detail column's own.
+            .toolbarBackground(tint.isDefault ? .automatic : .hidden, for: .windowToolbar)
+            .toolbarColorScheme(
+                tint.isDefault ? nil : tint.colorScheme(in: colorScheme),
+                for: .windowToolbar
+            )
+            .windowBackground(tint)
         case .missingFolder(let url):
             FolderProblemView(
                 title: "Notes Folder Not Found",
@@ -107,6 +138,21 @@ struct ContentView: View {
             )
         case .failed(let reason):
             FolderProblemView(title: "Cannot Open Notes Folder", message: reason)
+        }
+    }
+}
+
+private extension View {
+    /// The window's own background, which shows around the floating sidebar.
+    @ViewBuilder
+    func windowBackground(_ tint: PaneTint) -> some View {
+        if #available(macOS 15, *) {
+            containerBackground(
+                tint.isDefault ? AnyShapeStyle(.windowBackground) : AnyShapeStyle(tint.color),
+                for: .window
+            )
+        } else {
+            self
         }
     }
 }

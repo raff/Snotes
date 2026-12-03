@@ -14,7 +14,7 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
    itself is only a maybe; see Nice to have)
 7. App Store, which needs sandboxing (see Distribution, and Filters for a
    conflict)
-8. Low priority: pane colors (no-wrap mode is done)
+8. ~~Pane colors and no-wrap mode~~ (done)
 9. Maybe, with no iPad to use it on yet: the iPad app, then an iPhone app
 
 ## v1 — plain text
@@ -68,9 +68,9 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
       `.rtf` or `.md`
 - [x] The Format menu and Paste and Match Style are greyed out unless the note
       is rich
-- [ ] A color for the panes around the note: sidebar and status bar are
-      done (a color picker in Settings); the title bar is still to try. The editor and preview
-      keep the theme's colors
+- [x] A color for the panes around the note: title bar, sidebar and status bar
+      (a color picker in Settings). The editor and preview keep the theme's
+      colors
 
 ## v2 — rich text and rich paste
 

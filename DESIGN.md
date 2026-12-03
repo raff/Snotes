@@ -67,7 +67,8 @@ collaborating with other people.
   every note in the folder is listed.
 - In light mode the sidebar is tinted grey, with a line a little apart from it
   before the editor, because the system's two backgrounds are hard to tell
-  apart. A color picker in Settings tints the sidebar and the status bar instead,
+  apart. A color picker in Settings tints the title bar, the sidebar and the status
+  bar instead,
   the same in both themes, with light or dark text to suit it; the note itself
   keeps the theme's colors.
 - Favorites come first, marked with a star, in the order the user gives them,
@@ -85,7 +86,7 @@ collaborating with other people.
 | Setting | Choices | Default |
 |---|---|---|
 | Theme | System, light, dark. Applies to every window | System |
-| Sidebar and status bar color | Default, or any color | Default |
+| Title bar, sidebar and status bar color | Default, or any color | Default |
 | Status bar | Shown or hidden, also with View > Show/Hide Status Bar (⌘/) | Shown |
 | Font | System monospaced or an installed fixed-width family (any family with Show all fonts) | System monospaced |
 | Font size | 9–36 pt | 13 |

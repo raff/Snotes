@@ -21,6 +21,11 @@ struct NoteDetailView: View {
     @AppStorage(PreferenceKey.showsFormatBar) private var showsFormatBar = true
     @AppStorage(PreferenceKey.markdownPanes) private var markdownPanes = MarkdownPanes.both
 
+    @AppStorage(PreferenceKey.paneColor) private var paneColor = PaneTint.unset
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.controlActiveState) private var activeState
+
     var body: some View {
         if let document = store.selectedDocument {
             let id = document.url.lastPathComponent
@@ -90,12 +95,14 @@ struct NoteDetailView: View {
                 if isMarkdown {
                     if #available(macOS 26, *) {
                         ToolbarSpacer(.flexible, placement: .primaryAction)
-                    }
-                    ToolbarItem(placement: .primaryAction) {
-                        Button { markdownPanes = markdownPanes.next } label: {
-                            Image(systemName: "sidebar.right")
-                        }
-                        .help(markdownPanes.next.command)
+                        // On a colored title bar the system's glass circle comes
+                        // out white, under a white icon.
+                        ToolbarItem(placement: .primaryAction) { panesButton }
+                            .sharedBackgroundVisibility(
+                                paneColor == PaneTint.unset ? .automatic : .hidden
+                            )
+                    } else {
+                        ToolbarItem(placement: .primaryAction) { panesButton }
                     }
                 }
             }
@@ -114,6 +121,23 @@ struct NoteDetailView: View {
             ContentUnavailableView("No Note Selected", systemImage: "doc.text")
                 .navigationTitle("Snotes")
         }
+    }
+
+    private var panesButton: some View {
+        Button { markdownPanes = markdownPanes.next } label: {
+            if paneColor == PaneTint.unset {
+                Image(systemName: "sidebar.right")
+            } else {
+                // Without its glass circle the button keeps the theme's color,
+                // not the title bar's.
+                Image(systemName: "sidebar.right")
+                    .foregroundStyle(
+                        (PaneTint(rgb: paneColor).colorScheme(in: colorScheme) == .dark ? Color.white : .black)
+                            .opacity(activeState == .inactive ? 0.35 : 0.85)
+                    )
+            }
+        }
+        .help(markdownPanes.next.command)
     }
 }
 
