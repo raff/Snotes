@@ -328,9 +328,15 @@ Markdown notes at once.
   those that succeed are listed. The first that gives text is chosen; a short
   selection that only gives other bytes, such as an ordinary word read as
   Base64, is not, and the window shows the selection's own bytes. Results are
-  text or a hexdump (the first 256 KB). A JWT's signature is not checked. Copy
-  and Replace act on what is shown. Encoding has the same formats, except JWT.
-  Everything is done locally, since tokens are sensitive.
+  text or a hexdump (the first 256 KB); the Text/Hex switch applies only to
+  bytes that came out of the selection, not to dates, number bases, JSON or a
+  token's claims. A JWT's signature is not checked. Copy takes what is shown.
+  Replace uses what is selected in the result, or else all of it. Encoding has the same formats,
+  except JWT. Everything is done locally, since tokens are sensitive.
+- **JSON and numbers.** A selected object or array is laid out over several
+  lines, or put on one. Only the spacing changes: key order and the way numbers
+  are written are kept. A whole number (up to 64 bits; decimal, `0x`, `0o` or
+  `0b`) is shown in all four bases.
 - **Timestamps.** An all-digit selection is read as an epoch time, in seconds up
   to 11 digits and milliseconds from 12 to 14, and shown first, as a local or a
   UTC date (one line each, so that Replace stays clean). A date written year

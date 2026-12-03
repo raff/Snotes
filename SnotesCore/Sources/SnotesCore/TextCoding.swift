@@ -7,6 +7,10 @@ public enum TextCoding: String, CaseIterable, Identifiable, Sendable {
     case localDate, utcDate
     /// What a date converts to.
     case epochSeconds, epochMilliseconds
+    /// JSON laid out over several lines, or on one.
+    case json, minifiedJSON
+    /// A whole number written in each base.
+    case numberBases
 
     public var id: Self { self }
 
@@ -22,24 +26,30 @@ public enum TextCoding: String, CaseIterable, Identifiable, Sendable {
         case .utcDate: "Date (UTC)"
         case .epochSeconds: "Epoch Seconds"
         case .epochMilliseconds: "Epoch Milliseconds"
+        case .json: "JSON"
+        case .minifiedJSON: "JSON on One Line"
+        case .numberBases: "Number Bases"
         }
     }
 
     /// A signature cannot be made, so there is no encoding into a JWT.
     public static let forEncoding: [TextCoding] = [.base64, .base64URL, .url, .unicodeEscapes, .hex]
 
-    /// What a date converts to: milliseconds if its time has a fraction of a
-    /// second, else seconds. Nil for text that is not a date.
-    public static func forDate(_ text: String) -> TextCoding? {
-        Timestamp.date(from: text, timeZone: .gmt).map { $0.hasFraction ? .epochMilliseconds : .epochSeconds }
+    /// What only some text converts to: JSON to one line; a date to
+    /// milliseconds if its time has a fraction of a second, else to seconds.
+    public static func conversion(for text: String) -> TextCoding? {
+        if JSONText.format(text, indented: false) != nil { return .minifiedJSON }
+        return Timestamp.date(from: text, timeZone: .gmt).map { $0.hasFraction ? .epochMilliseconds : .epochSeconds }
     }
 
     /// - Parameter timeZone: for a date that does not name its own.
     public func encode(_ text: String, timeZone: TimeZone = .current) -> String? {
         let data = Data(text.utf8)
         switch self {
-        case .jwt, .localDate, .utcDate:
+        case .jwt, .localDate, .utcDate, .json, .numberBases:
             return nil
+        case .minifiedJSON:
+            return JSONText.format(text, indented: false)
         case .epochSeconds:
             return Timestamp.date(from: text, timeZone: timeZone)
                 .map { String(Int64($0.date.timeIntervalSince1970.rounded(.down))) }
@@ -94,9 +104,9 @@ public struct Decoding: Identifiable, Sendable, Equatable {
         return isBinary ? nil : text
     }
 
-    /// Every way `input` can be decoded, the likeliest first: a timestamp's
-    /// dates or a JWT, then those that give text, then those that give other
-    /// bytes.
+    /// Every way `input` can be decoded, the likeliest first: what it plainly
+    /// is (a timestamp, a number, a JWT, JSON), then those that give text, then
+    /// those that give other bytes.
     public static func all(of input: String, timeZone: TimeZone = .current) -> [Decoding] {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
@@ -105,7 +115,8 @@ public struct Decoding: Identifiable, Sendable, Equatable {
         // Hex digits are also Base64 letters, so hex is tried first. A date's
         // digits would pass for hex too.
         if Timestamp.date(from: trimmed, timeZone: timeZone) == nil, let data = hex(trimmed) { found.append(Decoding(.hex, data)) }
-        if let data = base64(trimmed) {
+        // Digits alone are a number, not Base64.
+        if !trimmed.allSatisfy(\.isNumber), let data = base64(trimmed) {
             let isURLSafe = trimmed.contains("-") || trimmed.contains("_")
             found.append(Decoding(isURLSafe ? .base64URL : .base64, data))
         }
@@ -119,10 +130,16 @@ public struct Decoding: Identifiable, Sendable, Equatable {
                 dates.append(Decoding(coding, Data(text.utf8)))
             }
         }
-        return dates
-            + found.filter { $0.coding == .jwt }
-            + found.filter { $0.coding != .jwt && $0.text != nil }
-            + found.filter { $0.text == nil }
+        var plain = dates
+        if let bases = NumberText.bases(of: trimmed) {
+            plain.append(Decoding(.numberBases, Data(bases.utf8)))
+        }
+        plain += found.filter { $0.coding == .jwt }
+        if let json = JSONText.format(trimmed, indented: true) {
+            plain.append(Decoding(.json, Data(json.utf8)))
+        }
+        let others = found.filter { $0.coding != .jwt }
+        return plain + others.filter { $0.text != nil } + others.filter { $0.text == nil }
     }
 
     /// The one to show first, or nil if none is convincing: short words are
@@ -245,6 +262,75 @@ public struct Decoding: Identifiable, Sendable, Equatable {
             withJSONObject: object,
             options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         )).map { String(decoding: $0, as: UTF8.self) }
+    }
+}
+
+/// JSON with its spacing changed and nothing else: keys keep their order, and
+/// numbers and strings stay as written.
+private enum JSONText {
+    /// Nil unless `input` is a JSON object or array.
+    static func format(_ input: String, indented: Bool) -> String? {
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.hasPrefix("{") || text.hasPrefix("["),
+              (try? JSONSerialization.jsonObject(with: Data(text.utf8))) != nil
+        else { return nil }
+        var result = ""
+        var depth = 0
+        var inString = false
+        var isEscaped = false
+        /// Just after "{" or "[", where an empty one closes at once.
+        var isOpening = false
+        func newLine() {
+            if indented { result += "\n" + String(repeating: "  ", count: depth) }
+        }
+        for character in text.unicodeScalars {
+            if inString {
+                result.unicodeScalars.append(character)
+                if isEscaped { isEscaped = false }
+                else if character == "\\" { isEscaped = true }
+                else if character == "\"" { inString = false }
+                continue
+            }
+            if " \t\r\n".unicodeScalars.contains(character) { continue }
+            let closes = character == "}" || character == "]"
+            if closes {
+                // The system's parser lets a trailing comma pass.
+                if result.unicodeScalars.reversed().first(where: { $0 != " " && $0 != "\n" }) == "," { return nil }
+                depth -= 1
+                if !isOpening { newLine() }
+            } else if isOpening {
+                newLine()
+            }
+            isOpening = character == "{" || character == "["
+            result.unicodeScalars.append(character)
+            switch character {
+            case "{", "[": depth += 1
+            case ",": newLine()
+            case ":" where indented: result += " "
+            case "\"": inString = true
+            default: break
+            }
+        }
+        return result
+    }
+}
+
+private enum NumberText {
+    /// A whole number, up to 64 bits, written in decimal, or with "0x", "0o"
+    /// or "0b" in front; "_" may set its digits apart.
+    static func bases(of input: String) -> String? {
+        let text = input.lowercased()
+        let radix = ["0x": 16, "0o": 8, "0b": 2][String(text.prefix(2))]
+        let digits = (radix == nil ? text : String(text.dropFirst(2))).replacingOccurrences(of: "_", with: "")
+        // The conversion would also take a sign.
+        guard digits.first?.isHexDigit == true, let number = UInt64(digits, radix: radix ?? 10)
+        else { return nil }
+        return """
+        Decimal  \(number)
+        Hex      0x\(String(number, radix: 16))
+        Octal    0o\(String(number, radix: 8))
+        Binary   0b\(String(number, radix: 2))
+        """
     }
 }
 

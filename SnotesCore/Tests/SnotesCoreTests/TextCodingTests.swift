@@ -101,12 +101,55 @@ struct TextCodingTests {
         ("2026-01-01 00:00:00.000Z", "1767225600000"),
     ])
     func aFractionOfASecondGivesMilliseconds(input: String, expected: String) {
-        #expect(TextCoding.forDate(input)?.encode(input) == expected)
+        #expect(TextCoding.conversion(for: input)?.encode(input) == expected)
     }
 
     @Test(arguments: ["2026-13-01", "2026-02-30", "2026-01-01 25:00", "tomorrow", "1767225600"])
     func otherTextIsNotADate(input: String) {
         #expect(TextCoding.epochSeconds.encode(input) == nil)
+    }
+
+    @Test func jsonIsLaidOutWithoutChangingItsContent() {
+        let input = #"{"b":1.50,"a":[true,null,"x, {y}: \" z"],"empty":{},"id":12345678901234567890}"#
+        let found = likeliest(input)
+
+        #expect(found?.coding == .json)
+        #expect(found?.text == #"""
+        {
+          "b": 1.50,
+          "a": [
+            true,
+            null,
+            "x, {y}: \" z"
+          ],
+          "empty": {},
+          "id": 12345678901234567890
+        }
+        """#)
+        #expect(TextCoding.conversion(for: found!.text!) == .minifiedJSON)
+        #expect(TextCoding.minifiedJSON.encode(found!.text!) == input)
+    }
+
+    @Test(arguments: ["{a: 1}", "[1,]", "\"text\"", "42", "{"])
+    func otherTextIsNotJSON(input: String) {
+        #expect(!Decoding.all(of: input).contains { $0.coding == .json })
+        #expect(TextCoding.minifiedJSON.encode(input) == nil)
+    }
+
+    @Test(arguments: ["500", "0x1F4", "0o764", "0b1_1111_0100"])
+    func aNumberIsShownInEveryBase(input: String) {
+        let found = Decoding.all(of: input).first { $0.coding == .numberBases }
+        #expect(found?.text == "Decimal  500\nHex      0x1f4\nOctal    0o764\nBinary   0b111110100")
+    }
+
+    @Test func aPrefixedNumberComesFirstAndADateStaysAheadOfBases() {
+        #expect(likeliest("0x41")?.coding == .numberBases)
+        #expect(Decoding.all(of: "1767225600").map(\.coding) == [.localDate, .utcDate, .numberBases, .hex])
+    }
+
+    @Test(arguments: ["ff", "-5", "0x", "0x+1", "18446744073709551616", "0b2"])
+    func otherTextIsNotANumber(input: String) {
+        #expect(!Decoding.all(of: input).contains { $0.coding == .numberBases })
     }
 
     @Test func hexdumpShowsOffsetsBytesAndASCII() {

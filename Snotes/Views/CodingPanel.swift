@@ -76,15 +76,21 @@ private struct CodingView: View {
     private let decodings: [Decoding]
     @State private var choice: Choice
     @State private var asHex: Bool
+    /// For Replace to ask what is selected in the result.
+    @State private var pane = ResultPane()
 
     init(input: String, replace: @escaping (String) -> Void) {
         self.input = input
         self.replace = replace
         let decodings = Decoding.all(of: input)
         self.decodings = decodings
-        // A date is most likely wanted as a number.
-        if let epoch = TextCoding.forDate(input) {
-            _choice = State(initialValue: .encode(epoch))
+        // A date is most likely wanted as a number, and JSON that is already
+        // laid out, on one line.
+        let conversion = TextCoding.conversion(for: input)
+        let isLaidOut = decodings.first { $0.coding == .json }?.text
+            == input.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let conversion, conversion != .minifiedJSON || isLaidOut {
+            _choice = State(initialValue: .encode(conversion))
             _asHex = State(initialValue: false)
         } else {
             let first = Decoding.likeliest(of: decodings, for: input)
@@ -106,6 +112,14 @@ private struct CodingView: View {
     private var text: String? {
         if case .encode(let coding) = choice { return coding.encode(input) }
         return decoding?.text
+    }
+
+    /// Whether the result is bytes that came out of the selection, to be seen
+    /// as text or as hex. A date, number bases, JSON or a token's claims are
+    /// written here, and their bytes mean nothing.
+    private var canShowHex: Bool {
+        guard case .decode(let coding?) = choice, text != nil else { return false }
+        return [.base64, .base64URL, .hex, .url, .unicodeEscapes].contains(coding)
     }
 
     private var showsHex: Bool {
@@ -132,19 +146,19 @@ private struct CodingView: View {
                         ForEach(TextCoding.forEncoding) { Text($0.name).tag(Choice.encode($0)) }
                     }
                 }
-                // A row of its own, and only for a date: the one above is full.
-                if let epoch = TextCoding.forDate(input) {
+                // A row of its own, only for a date or JSON: the one above is full.
+                if let conversion = TextCoding.conversion(for: input) {
                     GridRow {
                         Text("Convert to:").fixedSize()
                         choices("Convert to") {
-                            Text(epoch.name).tag(Choice.encode(epoch))
+                            Text(conversion.name).tag(Choice.encode(conversion))
                         }
                     }
                 }
             }
             .onChange(of: choice) { asHex = isDecoding && text == nil }
 
-            ResultText(text: shown, wraps: !showsHex)
+            ResultText(text: shown, wraps: !showsHex, pane: pane)
                 .border(Color(nsColor: .separatorColor))
 
             HStack {
@@ -155,14 +169,14 @@ private struct CodingView: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
-                // Only a decoding that gives text can be seen either way.
-                .disabled(!isDecoding || text == nil)
+                .disabled(!canShowHex)
                 Spacer()
                 Button("Copy") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(shown, forType: .string)
                 }
-                Button("Replace") { replace(shown) }
+                Button("Replace") { replace(pane.selection ?? shown) }
+                    .help("Replaces the text in the note with what is selected in the result, or else with all of it")
             }
         }
         .padding(12)
@@ -177,10 +191,23 @@ private struct CodingView: View {
     }
 }
 
+/// The text view showing the result.
+@MainActor
+final class ResultPane {
+    weak var view: NSTextView?
+
+    /// Nil when nothing is selected.
+    var selection: String? {
+        guard let view, view.selectedRange().length > 0 else { return nil }
+        return (view.string as NSString).substring(with: view.selectedRange())
+    }
+}
+
 /// Read-only, selectable text in a fixed-width font.
 private struct ResultText: NSViewRepresentable {
     let text: String
     let wraps: Bool
+    let pane: ResultPane
 
     func makeNSView(context: Context) -> NSScrollView {
         let scroll = NSTextView.scrollableTextView()
@@ -196,6 +223,9 @@ private struct ResultText: NSViewRepresentable {
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         let view = scroll.documentView as! NSTextView
+        pane.view = view
+        // Setting the same text again would lose the selection in it.
+        guard view.string != text || view.font?.isFixedPitch != true else { return }
         // A hexdump's lines must not wrap.
         let endless = CGFloat.greatestFiniteMagnitude
         view.isHorizontallyResizable = !wraps

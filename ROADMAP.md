@@ -176,6 +176,12 @@ lossy. Test with real Word documents before promising any of those.
       text or a hexdump, with Copy and Replace; epoch timestamps (seconds or
       milliseconds) to dates, and dates back. A
       separate hexdump of files that are not text is not needed (decided).
+- [x] In the same window: JSON laid out or on one line, and a number in
+      decimal, hex, octal and binary
+- [ ] Later, if wanted, more for the window: gzip or zlib inside Base64 (shown
+      unpacked), hashes (SHA-256, SHA-1, MD5), HTML entities, PEM certificates
+      (subject, issuer, names, expiry). The rows of buttons are nearly full, so
+      many more would need menus
 - [ ] Maybe: show the decoder in a pane that follows the selection and can keep
       several results, if looking around binary data turns out to be common
 
