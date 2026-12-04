@@ -50,6 +50,8 @@ v1 is defined in [DESIGN.md](DESIGN.md). Order after v1 is a proposal.
       file at a time. Text dragged onto the sidebar becomes a new note, a rich one
       if it has styling (bold, a link, a color, a list...), otherwise in the
       default format; text dragged into a note is still inserted there.
+- [x] File > Import… to copy a file in without dragging, and File > Export… to save
+      a copy of a note's file outside the notes folder
 
 ## Search improvements
 

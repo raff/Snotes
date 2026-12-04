@@ -48,7 +48,8 @@ maybe; see the [roadmap](ROADMAP.md).
   import, and filters are shown for you to approve
 - Export a note as PDF or HTML, and print it; a Markdown note comes out as its
   preview shows it
-- Drag a text file onto the list to import it
+- Copy a text file in with File > Import, or drag it onto the list; File >
+  Export saves a copy of a note's file somewhere else
 - Text is never altered behind your back: no smart quotes, smart dashes or
   auto-correction
 - Changes from other Macs or programs appear while the app is open

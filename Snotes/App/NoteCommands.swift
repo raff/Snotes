@@ -63,6 +63,10 @@ struct NoteCommands: Commands {
         }
     }
 
+    private var isFolderReady: Bool {
+        if case .ready = store.state { true } else { false }
+    }
+
     private var canExport: Bool {
         selectedNote != nil && store.selectedDocument?.content == .text
     }
@@ -237,6 +241,16 @@ struct NoteCommands: Commands {
             .disabled(!isRichNoteOpen)
         }
         CommandGroup(replacing: .printItem) {
+            Button("Import…") {
+                // As for a new note: a search could leave it out of the list.
+                search.query = ""
+                store.importWithPanel()
+            }
+            .disabled(!isFolderReady)
+            Button("Export…") {
+                if let note = selectedNote { store.exportWithPanel(note) }
+            }
+            .disabled(!canExport)
             Button("Export as PDF…") { export(to: .pdf) }
                 .disabled(!canExport)
             Button("Export as HTML…") { export(to: .html) }

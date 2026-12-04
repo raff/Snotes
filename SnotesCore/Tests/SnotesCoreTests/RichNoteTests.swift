@@ -265,6 +265,34 @@ struct ImportNoteTests {
         #expect(store.selectedDocument?.text == "theirs")
     }
 
+    @Test func exportingCopiesTheNoteWithItsUnsavedText() throws {
+        let home = try TemporaryDirectory()
+        let source = try home.file("elsewhere.txt", "old")
+        let store = try makeStore(home)
+        store.importNote(from: source, moving: false)
+        store.selectedDocument?.textDidChange { "new" }
+        let destination = try home.file("copy.txt", "replaced")
+
+        store.exportNote("elsewhere.txt", to: destination)
+
+        #expect(try String(contentsOf: destination, encoding: .utf8) == "new")
+        #expect(store.notes.map(\.id) == ["elsewhere.txt"])
+        #expect(store.errorMessage == nil)
+    }
+
+    @Test func exportingIntoTheNotesFolderIsRefused() throws {
+        let home = try TemporaryDirectory()
+        try home.directory("notes")
+        try home.file("notes/A.txt", "a")
+        let other = try home.file("notes/B.txt", "b")
+        let store = try makeStore(home)
+
+        store.exportNote("A.txt", to: other)
+
+        #expect(try String(contentsOf: other, encoding: .utf8) == "b")
+        #expect(store.errorMessage?.contains("outside the notes folder") == true)
+    }
+
     @Test func aFileThatIsNotTextIsRefused() throws {
         let home = try TemporaryDirectory()
         let source = home.url.appending(path: "image.png")

@@ -61,7 +61,8 @@ collaborating with other people.
 | Markdown preview | ⌥⌘P, the View menu, or the toolbar button cycle through editor only, both, and preview only (section 8) |
 | Encode, decode | ⌃⌘E, Edit > Encode/Decode Selection… or right-click in the note (section 9) |
 | Export, print | File > Export as PDF…, Export as HTML…, Print… (⌘P) (section 9) |
-| Import | Drop a text file on the list or on a note (asks copy or move; ⌥ copies); drop text on the list for a new note |
+| Import | File > Import… (copies), or drop a text file on the list or on a note (asks copy or move; ⌥ copies); drop text on the list for a new note |
+| Export a copy | File > Export… saves the note's file outside the notes folder (section 9) |
 
 - There is no "open" or "closed" state (unlike BBEdit's open-documents list):
   every note in the folder is listed.
@@ -84,7 +85,8 @@ collaborating with other people.
 ### Settings
 
 Three tabs: General (the settings below up to the rich notes' font), Notes (new
-notes' format, the notes folder and the settings backup) and Filters (section 7).
+notes' format, the notes folder, with a button that opens it in the Finder, and
+the settings backup) and Filters (section 7).
 
 | Setting | Choices | Default |
 |---|---|---|
@@ -399,7 +401,10 @@ only, for all Markdown notes at once; both is the default.
   whatever its extension; an `.rtf` file must be valid RTF. One file at a time.
   Text dropped on the sidebar becomes a new note: rich if it has styling (bold, a
   link, a color, a list), otherwise in the chosen format. Text dropped into a
-  note is inserted there.
+  note is inserted there. File > Import… copies a file chosen in a panel, with
+  the same checks and no second dialog.
+- **Export…** copies the note's file as it is, unsaved text saved into it first.
+  The notes folder is refused as a destination, since it could overwrite a note.
 
 ## 10. Building and distribution
 

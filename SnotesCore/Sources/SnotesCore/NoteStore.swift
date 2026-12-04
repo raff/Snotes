@@ -349,6 +349,31 @@ public final class NoteStore {
         }
     }
 
+    /// Copies a note's file to `destination`, replacing what is there, after
+    /// saving any unsaved text into it. The note stays where it is. A
+    /// destination in the notes folder is refused: it could overwrite a note.
+    public func exportNote(_ id: Note.ID, to destination: URL) {
+        guard case .ready(let folder) = state,
+              let note = notes.first(where: { $0.id == id })
+        else { return }
+        // Links resolved, so that another path to the folder is still the folder.
+        let parent = { (url: URL) in self.key(url.resolvingSymlinksInPath()) }
+        if parent(destination.deletingLastPathComponent()) == parent(folder) {
+            errorMessage = "Choose a place outside the notes folder to export to."
+            return
+        }
+        let url = folder.appending(path: id)
+        if let document = documents[key(url)], !document.save() {
+            errorMessage = "“\(note.title)” was not exported because it could not be saved."
+            return
+        }
+        do {
+            try NoteFile.read(url).write(to: destination, options: .atomic)
+        } catch {
+            errorMessage = "Could not export “\(note.title)”. \(error.localizedDescription)"
+        }
+    }
+
     /// Makes a note of another format from `contents` and moves the original to
     /// the Trash, keeping its place among the favorites. Selects the new note.
     @discardableResult

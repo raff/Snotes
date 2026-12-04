@@ -51,6 +51,29 @@ extension NoteStore {
         }
     }
 
+    /// Asks for a file and copies it in. Unlike a drop, it never offers to
+    /// move: that would be a second dialog.
+    func importWithPanel() {
+        let panel = NSOpenPanel()
+        panel.message = "Choose a text file to add to your notes"
+        panel.prompt = "Import"
+        if panel.runModal() == .OK, let url = panel.url {
+            importDropped([url], copyWithoutAsking: true)
+        }
+    }
+
+    /// Asks where to save a copy of a note's file.
+    func exportWithPanel(_ note: Note) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = note.id
+        // The extension is the note's kind, so is shown.
+        panel.isExtensionHidden = false
+        panel.canCreateDirectories = true
+        if panel.runModal() == .OK, let url = panel.url {
+            exportNote(note.id, to: url)
+        }
+    }
+
     /// Makes a note from what is on the clipboard: rich if the text there is
     /// styled, otherwise Markdown or plain by the look of it.
     func newNoteFromClipboard(focusing editors: EditorPool) {

@@ -131,7 +131,13 @@ struct NoteSettingsView: View {
                         .textSelection(.enabled)
                         .foregroundStyle(.secondary)
                 }
-                Button("Choose Folder…") { store.chooseFolderWithPanel() }
+                HStack {
+                    Button("Choose Folder…") { store.chooseFolderWithPanel() }
+                    Button("Open Folder") {
+                        if let folder { NSWorkspace.shared.open(folder) }
+                    }
+                    .disabled(folder == nil)
+                }
                 Text("Changing the folder does not move existing notes.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
