@@ -213,7 +213,6 @@ that Snotes needs to know nothing about any language.
 - [x] An error or a time limit leaves the text untouched and shows the tool's
       message
 - [x] Edit > Filter and the right-click menu
-- [ ] Grey out a filter whose tool is not found
 - [x] Defaults: sort, sort without duplicates, and Format JSON (`jq .`)
 - [ ] Format Code, which picks an
       installed formatter (`gofmt`, `ruff`, `shfmt`, `prettier`,
@@ -264,3 +263,6 @@ Decided against, to save asking again:
 - "Recently deleted": deleted notes go to the system Trash, where they can be
   restored
 - Version history beyond the editor's own undo and redo
+- Greying out a filter whose tool is not found: importing settings already warns
+  of missing tools, and otherwise one goes missing only if it is removed later,
+  when running the filter reports it
