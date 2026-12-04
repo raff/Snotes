@@ -226,6 +226,7 @@ that Snotes needs to know nothing about any language.
 - [x] Settings, filters included, can be exported to the notes folder and
       imported by hand; filters are shown for approval, with missing programs
       marked
+- [x] The color picker's swatches go with the exported settings
 - [x] Filters run only when asked, never on save or paste
 - [x] Rich notes: replacing is greyed out, as it would lose formatting
 

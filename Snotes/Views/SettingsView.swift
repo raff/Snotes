@@ -147,7 +147,7 @@ struct NoteSettingsView: View {
                     .disabled(exported == nil)
                 }
                 .disabled(folder == nil || isTransferring)
-                Text("Saves all settings, filters included, in a hidden file in the notes folder. They change on a Mac only when you import them there.")
+                Text("Saves all settings, filters and color swatches included, in a hidden file in the notes folder. They change on a Mac only when you import them there.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 if let exported {

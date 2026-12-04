@@ -9,7 +9,8 @@ struct SettingsFileTests {
         exported: Date(timeIntervalSince1970: 1_800_000_000),
         computer: "Test Mac",
         settings: ["flag": .flag(true), "one": .number(1), "size": .number(13.5), "theme": .text("dark")],
-        filters: [Filter(name: "Sort", command: "sort")]
+        filters: [Filter(name: "Sort", command: "sort")],
+        swatches: Data([0, 1, 255])
     )
 
     @Test func readsWhatItWrote() async throws {

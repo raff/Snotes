@@ -60,7 +60,8 @@ enum SettingsTransfer {
             exported: .now,
             computer: Host.current().localizedName ?? "a Mac",
             settings: settings,
-            filters: FilterSettings.filters
+            filters: FilterSettings.filters,
+            swatches: ColorSwatches.read()
         )
         do {
             try file.write(in: folder)
@@ -101,6 +102,14 @@ enum SettingsTransfer {
         } else {
             alert.addButton(withTitle: "Import")
         }
+        // Other apps share the swatches, so they are only replaced if asked.
+        let swatches = file.swatches.flatMap {
+            ColorSwatches.isRecognized($0) && $0 != ColorSwatches.read() ? $0 : nil
+        }
+        if swatches != nil {
+            alert.showsSuppressionButton = true
+            alert.suppressionButton?.title = "Also replace the color picker’s swatches, in all apps"
+        }
         alert.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
 
         let answer = alert.runModal()
@@ -110,6 +119,14 @@ enum SettingsTransfer {
         if changesFilters, answer == .alertFirstButtonReturn {
             FilterSettings.filters = file.filters
             NotificationCenter.default.post(name: .filtersImported, object: nil)
+        }
+        if let swatches, alert.suppressionButton?.state == .on {
+            do {
+                try ColorSwatches.write(swatches)
+                report("Reopen Snotes to see the swatches.", "Other apps that are open also need to be reopened.")
+            } catch {
+                report("The swatches could not be replaced.", error.localizedDescription)
+            }
         }
     }
 

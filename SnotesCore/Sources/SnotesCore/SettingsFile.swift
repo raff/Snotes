@@ -41,12 +41,21 @@ public struct SettingsFile: Codable, Equatable, Sendable {
     /// Only those that had been changed; the rest were at their defaults.
     public let settings: [String: Value]
     public let filters: [Filter]
+    /// The color picker's saved colors, as `ColorSwatches` reads them.
+    public let swatches: Data?
 
-    public init(exported: Date, computer: String, settings: [String: Value], filters: [Filter]) {
+    public init(
+        exported: Date,
+        computer: String,
+        settings: [String: Value],
+        filters: [Filter],
+        swatches: Data? = nil
+    ) {
         self.exported = exported
         self.computer = computer
         self.settings = settings
         self.filters = filters
+        self.swatches = swatches
     }
 
     private static func url(in folder: URL) -> URL {

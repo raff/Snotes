@@ -113,8 +113,8 @@ notes' format, the notes folder and the settings backup) and Filters (section 7)
 
 ### Settings backup
 
-Export Settings writes the settings, the View menu's choices, the sort order and
-the filters to a hidden file in the notes folder, `.snotes-settings.json`. There
+Export Settings writes the settings, the View menu's choices, the sort order,
+the filters and the color picker's swatches to a hidden file in the notes folder, `.snotes-settings.json`. There
 is one such file; replacing it asks first. Settings are still per Mac: nothing
 reads the file until Import Settings is chosen.
 
@@ -125,6 +125,11 @@ reads the file until Import Settings is chosen.
   naming a program the shell cannot find are marked, and the current filters can
   be kept. Finding the program names is a guess from the text; nothing in a
   command is run to check it.
+- The swatches have no API, so the file macOS keeps them in
+  (`~/Library/Colors/NSColorPanelSwatches.plist`) is copied whole, and only in
+  the layout known to work. Every app with the color picker shares them, so
+  import replaces them only if a box, off by default, is ticked. Apps already
+  running keep the old ones until reopened.
 
 ## 3. Technology
 
@@ -419,7 +424,7 @@ SnotesCore/          Swift package, shared with a future iPad app
                        (autosave, conflicts), SaveSchedule, NoteFile (coordinated
                        I/O), TextFileFormat, RichText, NoteSearch, TextSearch,
                        NoteTextCache, TextStatistics, TextCoding, FolderWatcher,
-                       SettingsFile, Filter, FilterPrograms,
+                       SettingsFile, ColorSwatches, Filter, FilterPrograms,
                        FileSystem, ConflictCopy, ConflictResolver, FavoritesFile
   Tests/
 Snotes/              Mac app
