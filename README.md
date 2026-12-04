@@ -43,6 +43,9 @@ maybe; see the [roadmap](ROADMAP.md).
   URL escapes, Unicode escapes, hex and JWT, as text or as a hexdump, and
   epoch timestamps to dates and back; show a number in other bases. Nothing
   leaves your Mac
+- Back up your settings, filters included, to the notes folder, and import them
+  on the same or another Mac (Settings > Notes). Nothing changes until you
+  import, and filters are shown for you to approve
 - Export a note as PDF or HTML, and print it; a Markdown note comes out as its
   preview shows it
 - Drag a text file onto the list to import it

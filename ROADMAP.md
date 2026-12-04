@@ -221,8 +221,11 @@ that Snotes needs to know nothing about any language.
 - [x] Settings: the list of filters, where users add their own
       and drag them into order
 - [ ] Extra folders to find tools in, if the shell's `PATH` is not enough
-- [x] Filters are kept on each Mac, never in the iCloud notes folder: they are
-      commands that run with the user's permissions, and must not arrive by sync
+- [x] Filters are kept on each Mac: they are commands that run with the user's
+      permissions, and must not arrive by sync
+- [x] Settings, filters included, can be exported to the notes folder and
+      imported by hand; filters are shown for approval, with missing programs
+      marked
 - [x] Filters run only when asked, never on save or paste
 - [x] Rich notes: replacing is greyed out, as it would lose formatting
 

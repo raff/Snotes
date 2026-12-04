@@ -84,7 +84,7 @@ collaborating with other people.
 ### Settings
 
 Three tabs: General (the settings below up to the rich notes' font), Notes (new
-notes' format and the notes folder) and Filters (section 7).
+notes' format, the notes folder and the settings backup) and Filters (section 7).
 
 | Setting | Choices | Default |
 |---|---|---|
@@ -110,6 +110,21 @@ notes' format and the notes folder) and Filters (section 7).
   selection), counting a tab as one column, and the characters and words in the
   note. Characters include spaces and line breaks. Counting runs in the
   background, so large notes stay responsive.
+
+### Settings backup
+
+Export Settings writes the settings, the View menu's choices, the sort order and
+the filters to a hidden file in the notes folder, `.snotes-settings.json`. There
+is one such file; replacing it asks first. Settings are still per Mac: nothing
+reads the file until Import Settings is chosen.
+
+- Importing replaces the settings; one that was at its default when exported
+  goes back to it. The notes folder, window layout, cursor positions and the
+  last filter run are not included.
+- If the filters differ, every command is shown before it is accepted, those
+  naming a program the shell cannot find are marked, and the current filters can
+  be kept. Finding the program names is a guess from the text; nothing in a
+  command is run to check it.
 
 ## 3. Technology
 
@@ -274,8 +289,9 @@ given by its extension.
   once, from `$SHELL` as a login, interactive shell. A command is stopped after
   10 seconds or 20 MB of output; failure leaves the text alone. Replacing is
   greyed out in rich notes, and nothing is replaced if the text changed while
-  the command ran. Filters are kept in the user defaults, never with the notes,
-  in the order they are dragged into in Settings.
+  the command ran. Filters are kept in the user defaults, in the order they are
+  dragged into in Settings. They reach the notes folder only in a settings
+  backup (section 2).
 - **New from Clipboard** (⌃⌘V). RTF or HTML with styling makes a rich note, as a
   drop on the sidebar does. Other text makes a Markdown note if it looks like
   Markdown, else a plain one, whatever the setting says. Converting fixes a
@@ -403,13 +419,14 @@ SnotesCore/          Swift package, shared with a future iPad app
                        (autosave, conflicts), SaveSchedule, NoteFile (coordinated
                        I/O), TextFileFormat, RichText, NoteSearch, TextSearch,
                        NoteTextCache, TextStatistics, TextCoding, FolderWatcher,
+                       SettingsFile, Filter, FilterPrograms,
                        FileSystem, ConflictCopy, ConflictResolver, FavoritesFile
   Tests/
 Snotes/              Mac app
   App/                 SnotesApp, AppDelegate (save on quit, focus loss, sleep),
                        NoteCommands (menus), Preferences, NoteExport, MarkdownExport,
                        NoteImport,
-                       FolderPicker
+                       FolderPicker, SettingsTransfer
   Editor/              NoteEditor (one NSTextView per note), EditorPool,
                        EditorStatus, NoteTextView, RichFormatting,
                        NoteConversion, LineNumberRuler, PreviewResources
@@ -476,3 +493,4 @@ Rules that keep later features cheap:
 | 2026-12-02 | Encode and decode share one floating window, not a pane: it is a quick look, and a pane would compete with the Markdown preview |
 | 2026-12-02 | Line numbers and wrapping are View menu items, not settings |
 | 2026-12-02 | One command cycles a Markdown note through editor, both and preview, rather than a button or menu item for each |
+| 2026-12-03 | Settings can be exported to the notes folder and imported by hand, filters included once their commands are approved. They are not shared otherwise |

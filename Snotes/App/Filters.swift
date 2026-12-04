@@ -7,8 +7,9 @@ extension Notification.Name {
     static let runFilter = Notification.Name("runFilter")
 }
 
-/// The user's filters, kept on this Mac and never with the notes: they are
-/// commands, which must not arrive by sync.
+/// The user's filters, kept on this Mac: they are commands, which must not
+/// arrive by sync. A copy goes with the notes only when settings are exported,
+/// and is taken from there only when the user imports it.
 enum FilterSettings {
     private static let key = "filters"
 

@@ -137,7 +137,7 @@ struct FilterSettingsView: View {
                 Spacer()
                 Button("Restore Defaults") { filters = Filter.defaults }
             }
-            Text("A filter is a shell command, run by /bin/sh with the selection (or the whole note) as its input. It finds programs with your shell’s PATH; aliases and shell functions are not available. Drag to reorder. Filters stay on this Mac.")
+            Text("A filter is a shell command, run by /bin/sh with the selection (or the whole note) as its input. It finds programs with your shell’s PATH; aliases and shell functions are not available. Drag to reorder. Filters stay on this Mac unless you export your settings.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -145,5 +145,9 @@ struct FilterSettingsView: View {
         .padding()
         .frame(width: 520, height: 360)
         .onChange(of: filters) { FilterSettings.filters = filters }
+        .onAppear { filters = FilterSettings.filters }
+        .onReceive(NotificationCenter.default.publisher(for: .filtersImported)) { _ in
+            filters = FilterSettings.filters
+        }
     }
 }

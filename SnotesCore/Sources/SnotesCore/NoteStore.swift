@@ -15,7 +15,7 @@ public final class NoteStore {
 
     public static let folderDefaultsKey = "notesFolderPath"
     static let selectionDefaultsKey = "lastSelectedNote"
-    static let sortDefaultsKey = "noteSort"
+    public static let sortDefaultsKey = "noteSort"
 
     public private(set) var state: State = .loading
     /// Favorites first, then the rest in the chosen order.

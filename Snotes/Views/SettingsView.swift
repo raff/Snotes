@@ -110,6 +110,9 @@ struct NoteSettingsView: View {
     @Environment(NoteStore.self) private var store
     @AppStorage(PreferenceKey.newNotesAreRich) private var newNotesAreRich = false
     @AppStorage(PreferenceKey.newNoteFormat) private var newNoteFormat = ""
+    /// What the notes folder holds from the last export, if anything.
+    @State private var exported: String?
+    @State private var isTransferring = false
 
     var body: some View {
         Form {
@@ -133,10 +136,61 @@ struct NoteSettingsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            Section("Settings backup") {
+                HStack {
+                    Button("Export Settings…") {
+                        transfer { await SettingsTransfer.export(to: $0) }
+                    }
+                    Button("Import Settings…") {
+                        transfer { await SettingsTransfer.import(from: $0, store: store) }
+                    }
+                    .disabled(exported == nil)
+                }
+                .disabled(folder == nil || isTransferring)
+                Text("Saves all settings, filters included, in a hidden file in the notes folder. They change on a Mac only when you import them there.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if let exported {
+                    Text(exported)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
         .formStyle(.grouped)
         .frame(width: 520)
         .fixedSize(horizontal: false, vertical: true)
+        .task(id: folder) { await findExport() }
+        // It may have arrived from another Mac meanwhile.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await findExport() }
+        }
+    }
+
+    private var folder: URL? {
+        if case .ready(let url) = store.state { url } else { nil }
+    }
+
+    private func transfer(_ action: @escaping @MainActor (URL) async -> Void) {
+        guard let folder else { return }
+        isTransferring = true
+        Task {
+            await action(folder)
+            await findExport()
+            isTransferring = false
+        }
+    }
+
+    private func findExport() async {
+        guard let folder, SettingsFile.exists(in: folder) else {
+            exported = nil
+            return
+        }
+        exported = if let file = try? await SettingsFile.read(in: folder) {
+            "Last exported \(SettingsTransfer.origin(of: file))."
+        } else {
+            "The exported settings cannot be read."
+        }
     }
 
     private var folderPath: String {
