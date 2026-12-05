@@ -160,8 +160,7 @@ lossy. Test with real Word documents before promising any of those.
       monospaced font; rich notes keep their formatting, and links in HTML.
 - [x] A Markdown note is exported (HTML and PDF) and printed as its preview
       shows it, not as its source
-- [ ] Keyboard shortcuts for Export as PDF and Export as HTML, if they would be
-      used (only Print has one, ⌘P)
+- [x] Keyboard shortcuts for Export as PDF (⌥⌘E) and Export as HTML (⌥⇧⌘E)
 
 ## Distribution
 

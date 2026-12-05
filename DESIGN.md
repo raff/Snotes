@@ -60,9 +60,9 @@ collaborating with other people.
 | Format (rich notes) | The Format menu and the format bar above the text (section 7) |
 | Markdown preview | ⌥⌘P, the View menu, or the toolbar button cycle through editor only, both, and preview only (section 8) |
 | Encode, decode | ⌃⌘E, Edit > Encode/Decode Selection… or right-click in the note (section 9) |
-| Export, print | File > Export as PDF…, Export as HTML…, Print… (⌘P) (section 9) |
-| Import | File > Import… (copies), or drop a text file on the list or on a note (asks copy or move; ⌥ copies); drop text on the list for a new note |
-| Export a copy | File > Export… saves the note's file outside the notes folder (section 9) |
+| Export, print | File > Export as PDF… (⌥⌘E), Export as HTML… (⌥⇧⌘E), Print… (⌘P) (section 9) |
+| Import | File > Import… (⇧⌘I; copies), or drop a text file on the list or on a note (asks copy or move; ⌥ copies); drop text on the list for a new note |
+| Export a copy | File > Export… (⇧⌘E) saves the note's file outside the notes folder (section 9) |
 
 - There is no "open" or "closed" state (unlike BBEdit's open-documents list):
   every note in the folder is listed.

@@ -46,10 +46,10 @@ maybe; see the [roadmap](ROADMAP.md).
 - Back up your settings, filters and color swatches included, to the notes folder, and import them
   on the same or another Mac (Settings > Notes). Nothing changes until you
   import, and filters are shown for you to approve
-- Export a note as PDF or HTML, and print it; a Markdown note comes out as its
+- Export a note as PDF (⌥⌘E) or HTML (⌥⇧⌘E), and print it; a Markdown note comes out as its
   preview shows it
-- Copy a text file in with File > Import, or drag it onto the list; File >
-  Export saves a copy of a note's file somewhere else
+- Copy a text file in with File > Import (⇧⌘I), or drag it onto the list; File >
+  Export (⇧⌘E) saves a copy of a note's file somewhere else
 - Text is never altered behind your back: no smart quotes, smart dashes or
   auto-correction
 - Changes from other Macs or programs appear while the app is open

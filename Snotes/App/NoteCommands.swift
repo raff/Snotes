@@ -257,14 +257,18 @@ struct NoteCommands: Commands {
                 search.query = ""
                 store.importWithPanel()
             }
+            .keyboardShortcut("i", modifiers: [.command, .shift])
             .disabled(!isFolderReady)
             Button("Export…") {
                 if let note = selectedNote { store.exportWithPanel(note) }
             }
+            .keyboardShortcut("e", modifiers: [.command, .shift])
             .disabled(!canExport)
             Button("Export as PDF…") { export(to: .pdf) }
+                .keyboardShortcut("e", modifiers: [.command, .option])
                 .disabled(!canExport)
             Button("Export as HTML…") { export(to: .html) }
+                .keyboardShortcut("e", modifiers: [.command, .option, .shift])
             .disabled(!canExport)
             Divider()
             Button("Print…") { export(to: .printer) }
