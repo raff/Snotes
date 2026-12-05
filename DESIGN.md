@@ -346,6 +346,12 @@ only, for all Markdown notes at once; both is the default.
   in the browser (those within the page are followed). Images load from `https`
   addresses; images next to the note (relative paths) and plain `http` ones do
   not.
+- **Clicking in the preview.** Two things act, each through a message to the app.
+  A fenced or indented code block has a copy button, shown under the pointer. A
+  task's checkbox changes `[ ]` to `[x]` or back in the note, as an edit that
+  Undo takes back (also while the preview has the keyboard); the preview stays
+  where it is. A click is ignored if the text has changed since the preview was
+  drawn. Export and print have neither.
 - **Following the editor.** After an edit, the preview waits 0.15 s and then
   receives the whole text; the first time it does not wait. It scrolls to the
   same relative position as the editor.
@@ -504,4 +510,5 @@ Rules that keep later features cheap:
 | 2026-12-02 | Line numbers and wrapping are View menu items, not settings |
 | 2026-12-02 | One command cycles a Markdown note through editor, both and preview, rather than a button or menu item for each |
 | 2026-12-03 | Settings can be exported to the notes folder and imported by hand, filters included once their commands are approved. They are not shared otherwise |
+| 2026-12-04 | The preview can check off tasks and copy code. The note's text stays the only source, and the editor gets no controls of its own |
 | 2026-12-04 | Closing the window leaves the app running, for quick visits: the Dock icon brings it back, ⌘Q quits. Commands that make or import a note reopen it |

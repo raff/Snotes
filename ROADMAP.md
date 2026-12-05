@@ -137,6 +137,9 @@ lossy. Test with real Word documents before promising any of those.
       run. Known gaps: images next to the note (relative paths) and plain
       `http://` images are not loaded.
 
+- [x] In the preview: click a task's checkbox to check it off in the note, and a
+      button on each code block to copy it
+
 ## iPad app (maybe; no iPad to try it on for now)
 
 - [ ] Two-pane UI like the Mac app, reusing `SnotesCore`

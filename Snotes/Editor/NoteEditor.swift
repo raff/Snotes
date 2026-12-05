@@ -41,6 +41,13 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
             object: textView,
             queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.updatePosition() } }
+        // The text view does not report every Undo and Redo, such as that of a
+        // task checked in the preview, and the change would not be saved.
+        for name in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
+            NotificationCenter.default.addObserver(forName: name, object: undo, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.textChanged() }
+            }
+        }
         reloadIfNeeded()
     }
 
@@ -231,6 +238,10 @@ final class NoteEditor: NSObject, NSTextViewDelegate {
     }
 
     func textDidChange(_ notification: Notification) {
+        textChanged()
+    }
+
+    private func textChanged() {
         document.textDidChange(
             { [textView] in textView.string },
             // Holds the text view, not the editor, so that a save never finds

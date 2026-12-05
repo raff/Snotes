@@ -119,8 +119,56 @@ md.core.ruler.push('heading_ids', (state) => {
 
 const out = document.getElementById('out');
 
-function render(text) {
+// A task's item says which line of the note it is on, so a click can find it.
+md.core.ruler.push('task_lines', (state) => {
+  for (const token of state.tokens) {
+    if (token.type === 'list_item_open' && token.map
+        && (token.attrGet('class') || '').includes('task-list-item')) {
+      token.attrSet('data-line', String(token.map[0]));
+    }
+  }
+});
+
+const copyIcon = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5h8v8h-8zM3 10.5h-.5v-8h8V3"/></svg>';
+const copiedIcon = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg>';
+
+// The app listens for these: only the preview beside the editor has it.
+function tellApp(message) {
+  window.webkit.messageHandlers.snotes.postMessage(message);
+}
+
+function addCopyButton(pre) {
+  const block = document.createElement('div');
+  block.className = 'code-block';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'copy-code';
+  button.title = 'Copy';
+  button.setAttribute('aria-label', 'Copy code');
+  button.innerHTML = copyIcon;
+  button.addEventListener('click', () => {
+    tellApp({ copy: pre.textContent.replace(/\n$/, '') });
+    button.innerHTML = copiedIcon;
+    setTimeout(() => { button.innerHTML = copyIcon; }, 1200);
+  });
+  pre.replaceWith(block);
+  block.append(pre, button);
+}
+
+// `interactive` adds what only works on screen, in the app: export and print
+// leave it out.
+function render(text, interactive) {
   out.innerHTML = md.render(text);
+  if (!interactive) return;
+  out.querySelectorAll('pre').forEach(addCopyButton);
+  out.querySelectorAll('li[data-line] input.task-list-item-checkbox').forEach((box) => {
+    box.disabled = false;
+    box.addEventListener('click', (event) => {
+      // The box changes when the note's text has, and the page is redrawn.
+      event.preventDefault();
+      tellApp({ toggleLine: Number(box.closest('li[data-line]').dataset.line) });
+    });
+  });
 }
 
 function setFontSize(pixels) {

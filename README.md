@@ -35,7 +35,8 @@ maybe; see the [roadmap](ROADMAP.md).
 - Markdown notes: a preview beside the editor that follows your typing and
   scrolling (⌥⌘P cycles between editor, both and preview). It renders
   GitHub-style Markdown: tables, task lists, footnotes, definition lists,
-  images, math and syntax-colored code
+  images, math and syntax-colored code. Click a task's checkbox there to check
+  it off in the note, and copy a code block with its button
 - Filters: run the selection, or the whole note, through a shell command such
   as `sort` or `jq` (⌃⌘K replaces the text, ⌥⌘K puts the output in a new note).
   Add your own, and drag them into order, in Settings
