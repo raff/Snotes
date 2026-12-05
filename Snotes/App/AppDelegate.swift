@@ -16,6 +16,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for name in [NSApplication.didResignActiveNotification, NSWindow.didResignKeyNotification] {
             center.addObserver(self, selector: #selector(saveNow), name: name, object: nil)
         }
+        center.addObserver(
+            self,
+            selector: #selector(windowWillClose),
+            name: NSWindow.willCloseNotification,
+            object: nil
+        )
         NSWorkspace.shared.notificationCenter.addObserver(
             self,
             selector: #selector(saveNow),
@@ -25,11 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        // Leaving a title field applies the rename that was being typed.
-        for window in sender.windows
-        where (window.firstResponder as? NSTextView)?.isFieldEditor == true {
-            window.makeFirstResponder(nil)
-        }
+        sender.windows.forEach(endFieldEditing)
         editors.rememberPositions()
         if store.saveAll() { return .terminateNow }
 
@@ -46,8 +48,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
     }
 
+    /// Closing the window only puts it away: the Dock icon brings it back.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        true
+        false
+    }
+
+    /// Leaving a title field applies the rename that was being typed.
+    private func endFieldEditing(in window: NSWindow) {
+        if (window.firstResponder as? NSTextView)?.isFieldEditor == true {
+            window.makeFirstResponder(nil)
+        }
+    }
+
+    @objc private func windowWillClose(_ notification: Notification) {
+        if let window = notification.object as? NSWindow { endFieldEditing(in: window) }
+        saveNow()
     }
 
     @objc private func saveNow() {

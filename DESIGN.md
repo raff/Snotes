@@ -504,3 +504,4 @@ Rules that keep later features cheap:
 | 2026-12-02 | Line numbers and wrapping are View menu items, not settings |
 | 2026-12-02 | One command cycles a Markdown note through editor, both and preview, rather than a button or menu item for each |
 | 2026-12-03 | Settings can be exported to the notes folder and imported by hand, filters included once their commands are approved. They are not shared otherwise |
+| 2026-12-04 | Closing the window leaves the app running, for quick visits: the Dock icon brings it back, ⌘Q quits. Commands that make or import a note reopen it |

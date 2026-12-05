@@ -34,6 +34,7 @@ struct NoteCommands: Commands {
     let search: NoteSearch
     let editors: EditorPool
     @FocusedValue(\.noteActions) private var actions
+    @Environment(\.openWindow) private var openWindow
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
     @AppStorage(PreferenceKey.wrapsLines) private var wrapsLines = true
     @AppStorage(PreferenceKey.showsLineNumbers) private var showsLineNumbers = false
@@ -61,6 +62,12 @@ struct NoteCommands: Commands {
         } else {
             store.selection = ids[next]
         }
+    }
+
+    /// For the commands that make a note, which should not happen out of sight
+    /// after the window was closed.
+    private func showWindow() {
+        openWindow(id: SnotesApp.mainWindowID)
     }
 
     private var isFolderReady: Bool {
@@ -134,6 +141,7 @@ struct NoteCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
             Button("New Note") {
+                showWindow()
                 // An empty note matches no search, so would not be listed.
                 search.query = ""
                 store.newNote(focusing: editors)
@@ -142,12 +150,14 @@ struct NoteCommands: Commands {
             // Each format has a fixed shortcut, whichever one New Note makes.
             ForEach(NoteFormat.allCases, id: \.self) { format in
                 Button("New \(format.menuName) Note") {
+                    showWindow()
                     search.query = ""
                     store.newNote(format: format, focusing: editors)
                 }
                 .keyboardShortcut(format.newNoteShortcut)
             }
             Button("New from Clipboard") {
+                showWindow()
                 search.query = ""
                 store.newNoteFromClipboard(focusing: editors)
             }
@@ -242,6 +252,7 @@ struct NoteCommands: Commands {
         }
         CommandGroup(replacing: .printItem) {
             Button("Import…") {
+                showWindow()
                 // As for a new note: a search could leave it out of the list.
                 search.query = ""
                 store.importWithPanel()

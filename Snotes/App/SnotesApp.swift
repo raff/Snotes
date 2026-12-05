@@ -3,10 +3,12 @@ import SwiftUI
 
 @main
 struct SnotesApp: App {
+    static let mainWindowID = "main"
+
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
-        Window("Snotes", id: "main") {
+        Window("Snotes", id: Self.mainWindowID) {
             ContentView(editors: delegate.editors)
                 .environment(delegate.store)
                 .environment(delegate.search)
