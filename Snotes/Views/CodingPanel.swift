@@ -68,12 +68,16 @@ private struct CodingView: View {
         /// Nil shows the selection's own bytes.
         case decode(TextCoding?)
         case encode(TextCoding)
+        /// What the selection comes to as a sum.
+        case evaluate
     }
 
     let input: String
     let replace: (String) -> Void
 
     private let decodings: [Decoding]
+    /// The selection's value, if it is an expression.
+    private let value: String?
     @State private var choice: Choice
     @State private var asHex: Bool
     /// For Replace to ask what is selected in the result.
@@ -84,9 +88,14 @@ private struct CodingView: View {
         self.replace = replace
         let decodings = Decoding.all(of: input)
         self.decodings = decodings
+        let value = Calculator.evaluate(input)
+        self.value = value
         // A date is most likely wanted as a number.
         if let conversion = TextCoding.conversion(for: input) {
             _choice = State(initialValue: .encode(conversion))
+            _asHex = State(initialValue: false)
+        } else if value != nil {
+            _choice = State(initialValue: .evaluate)
             _asHex = State(initialValue: false)
         } else {
             let first = Decoding.likeliest(of: decodings, for: input)
@@ -107,6 +116,7 @@ private struct CodingView: View {
     /// The result as text, if it is text.
     private var text: String? {
         if case .encode(let coding) = choice { return coding.encode(input) }
+        if case .evaluate = choice { return value }
         return decoding?.text
     }
 
@@ -142,12 +152,14 @@ private struct CodingView: View {
                         ForEach(TextCoding.forEncoding) { Text($0.name).tag(Choice.encode($0)) }
                     }
                 }
-                // A row of its own, only for a date: the one above is full.
-                if let conversion = TextCoding.conversion(for: input) {
+                // A row of its own, only for a date or a sum: the ones above are full.
+                let conversion = TextCoding.conversion(for: input)
+                if conversion != nil || value != nil {
                     GridRow {
                         Text("Convert to:").fixedSize()
                         choices("Convert to") {
-                            Text(conversion.name).tag(Choice.encode(conversion))
+                            if let conversion { Text(conversion.name).tag(Choice.encode(conversion)) }
+                            if value != nil { Text("Result").tag(Choice.evaluate) }
                         }
                     }
                 }

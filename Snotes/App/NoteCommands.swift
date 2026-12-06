@@ -124,6 +124,12 @@ struct NoteCommands: Commands {
         CodingPanel.show(selectionOf: view)
     }
 
+    private func evaluateSelection() {
+        guard let document = store.selectedDocument,
+              let view = editors.textView(for: document) else { return }
+        (view as? NoteTextView)?.evaluateSelection(nil)
+    }
+
     private func convertSelectedNote(to format: NoteFormat) {
         guard let id = store.selection else { return }
         store.convert(id, to: format, editors: editors)
@@ -201,6 +207,9 @@ struct NoteCommands: Commands {
             Button("Encode/Decode Selection…") { showCodingPanel() }
                 .keyboardShortcut("e", modifiers: [.command, .control])
                 .disabled(!hasSelection)
+            Button("Evaluate Selection") { evaluateSelection() }
+                .keyboardShortcut("=", modifiers: [.command, .control])
+                .disabled(!hasText || isRichNoteOpen)
             Button("Filter…") { NotificationCenter.default.post(name: .runFilter, object: false) }
                 .keyboardShortcut("k", modifiers: [.command, .control])
                 // Replacing would lose a rich note's formatting.

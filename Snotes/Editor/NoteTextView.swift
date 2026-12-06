@@ -1,4 +1,5 @@
 import AppKit
+import SnotesCore
 
 /// The editor's text view. Adds a highlight behind the line with the cursor.
 final class NoteTextView: NSTextView {
@@ -229,6 +230,28 @@ final class NoteTextView: NSTextView {
 
     @objc private func filterTextIntoNewNote(_ sender: Any?) {
         NotificationCenter.default.post(name: .runFilter, object: true)
+    }
+
+    /// Writes the value of the selection, or else of the line, after it: "2+2"
+    /// becomes "2+2 = 4".
+    @objc func evaluateSelection(_ sender: Any?) {
+        guard isEditable else { return }
+        let text = string as NSString
+        var range = selectedRange()
+        if range.length == 0 {
+            range = text.lineRange(for: range)
+            // Not the line break.
+            while range.length > 0, text.character(at: NSMaxRange(range) - 1) == 0x0A { range.length -= 1 }
+        }
+        let expression = text.substring(with: range)
+        guard let value = Calculator.evaluate(expression) else {
+            NSSound.beep()
+            return
+        }
+        let end = NSRange(location: NSMaxRange(range), length: 0)
+        // After a sum that already ends in "=", only the value is missing.
+        let trimmed = expression.trimmingCharacters(in: .whitespaces)
+        insertText(trimmed.hasSuffix("=") ? " \(value)" : " = \(value)", replacementRange: end)
     }
 
     @objc private func encodeOrDecodeSelection(_ sender: Any?) {

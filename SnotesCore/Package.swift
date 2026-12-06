@@ -8,7 +8,9 @@ let package = Package(
         .library(name: "SnotesCore", targets: ["SnotesCore"]),
     ],
     targets: [
-        .target(name: "SnotesCore"),
+        // Nick Lockwood's Expression 0.13.9 (MIT), unchanged: see its LICENSE.
+        .target(name: "Expression", swiftSettings: [.swiftLanguageMode(.v5)]),
+        .target(name: "SnotesCore", dependencies: ["Expression"]),
         .testTarget(name: "SnotesCoreTests", dependencies: ["SnotesCore"]),
     ]
 )

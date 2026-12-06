@@ -42,8 +42,9 @@ maybe; see the [roadmap](ROADMAP.md).
   Add your own, and drag them into order, in Settings
 - Encode or decode the selection (⌃⌘E, the Edit menu or right-click): Base64,
   URL escapes, Unicode escapes, hex and JWT, as text or as a hexdump, and
-  epoch timestamps to dates and back; show a number in other bases. Nothing
-  leaves your Mac
+  epoch timestamps to dates and back; show a number in other bases; work out
+  a sum (⌃⌘= writes `= result` after the selection or line). Nothing leaves
+  your Mac
 - Back up your settings, filters and color swatches included, to the notes folder, and import them
   on the same or another Mac (Settings > Notes). Nothing changes until you
   import, and filters are shown for you to approve

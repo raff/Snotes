@@ -193,6 +193,10 @@ lossy. Test with real Word documents before promising any of those.
       separate hexdump of files that are not text is not needed (decided).
 - [x] In the same window: a number in
       decimal, hex, octal and binary
+- [x] Evaluate arithmetic (Expression, in `SnotesCore`): "Result" in the
+      window, and Edit > Evaluate Selection (⌃⌘=), which appends ` = value`
+- [ ] Unit conversions as functions for the calculator (`Calculator.makeSymbols`);
+      multi-line sums with variables
 - [ ] Low priority, and may be dropped since filters can cover some of it:
       more for the window: gzip or zlib inside Base64 (shown unpacked), hashes
       (SHA-256, SHA-1, MD5), HTML entities, PEM certificates (subject, issuer,
