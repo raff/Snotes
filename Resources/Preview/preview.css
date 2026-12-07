@@ -42,3 +42,7 @@ html, body { margin: 0; background: transparent; }
   stroke-width: 1.4;
 }
 .markdown-body .task-list-item input:enabled { cursor: pointer; }
+/* Mermaid and filter blocks. */
+.markdown-body .drawn { margin-bottom: 16px; overflow-x: auto; }
+.markdown-body .drawn > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+.markdown-body .draw-error { color: var(--fgColor-danger, #d1242f); white-space: pre-wrap; margin-bottom: 4px; }

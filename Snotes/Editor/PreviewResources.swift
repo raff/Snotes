@@ -1,4 +1,5 @@
 import Foundation
+import SnotesCore
 import WebKit
 
 /// Serves the Markdown preview page and its libraries to the web view, from
@@ -12,6 +13,16 @@ final class PreviewResources: NSObject, WKURLSchemeHandler {
 
     private let directory: URL
     private let nonce = UUID().uuidString
+
+    /// For a web view that shows the page.
+    static func configuration() -> WKWebViewConfiguration {
+        let configuration = WKWebViewConfiguration()
+        configuration.setURLSchemeHandler(PreviewResources(), forURLScheme: scheme)
+        configuration.userContentController.addScriptMessageHandler(
+            PreviewFilters(), contentWorld: .page, name: "filter"
+        )
+        return configuration
+    }
 
     init(directory: URL? = Bundle.main.url(forResource: "Preview", withExtension: nil)) {
         self.directory = directory ?? URL(fileURLWithPath: "/nonexistent")
@@ -52,6 +63,40 @@ final class PreviewResources: NSObject, WKURLSchemeHandler {
         case "css": "text/css"
         case "woff2": "font/woff2"
         default: "application/octet-stream"
+        }
+    }
+}
+
+/// Runs the filter that a ```` ```!name ```` block of a note asks for. The note
+/// supplies only the input: the command is the user's own, from Settings.
+private final class PreviewFilters: NSObject, WKScriptMessageHandlerWithReply {
+    /// By command and input, so that a block runs again only when one of them
+    /// changes, and not each time the note is redrawn.
+    // ponytail: output that depends on anything else (the date) stays as it
+    // was; add a way to run again if that matters.
+    @MainActor private static var runs: [[String]: Task<String, any Error>] = [:]
+
+    @MainActor
+    func userContentController(
+        _ controller: WKUserContentController, didReceive message: WKScriptMessage
+    ) async -> (Any?, String?) {
+        guard let body = message.body as? [String: Any],
+              let name = body["name"] as? String, let source = body["source"] as? String
+        else { return (nil, "Bad request.") }
+        guard let filter = Filter.forPreview(named: name, in: FilterSettings.filters) else {
+            return (nil, "No filter named “\(name)” may run here. See Settings > Filters.")
+        }
+        let key = [filter.command, source]
+        if Self.runs.count >= 100 { Self.runs = [:] }
+        let run = Self.runs[key] ?? Task {
+            try await FilterRunner.run(filter.command, on: source, path: FilterSettings.shellPath.value)
+        }
+        Self.runs[key] = run
+        do {
+            return (try await run.value, nil)
+        } catch {
+            Self.runs[key] = nil
+            return (nil, error.localizedDescription)
         }
     }
 }

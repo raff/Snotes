@@ -8,6 +8,17 @@ struct FilterTests {
         try await FilterRunner.run(command, on: input, path: "/usr/bin:/bin", timeout: timeout, limit: limit)
     }
 
+    @Test func onlyAllowedFiltersRunInThePreview() throws {
+        var allowed = Filter(name: "Draw", command: "cat")
+        allowed.inPreview = true
+        let filters = [Filter(name: "Shell", command: "sh"), allowed]
+        #expect(Filter.forPreview(named: "draw", in: filters) == allowed)
+        #expect(Filter.forPreview(named: "Shell", in: filters) == nil)
+        // Saved before filters could be allowed.
+        let old = #"{"id":"\#(UUID().uuidString)","name":"a","command":"b"}"#
+        #expect(try JSONDecoder().decode(Filter.self, from: Data(old.utf8)).inPreview == nil)
+    }
+
     @Test func runsPipelines() async throws {
         #expect(try await run("sort | uniq -c | wc -l", on: "b\na\nb\n").trimmingCharacters(in: .whitespaces) == "2\n")
     }
