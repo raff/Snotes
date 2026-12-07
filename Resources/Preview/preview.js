@@ -15,7 +15,93 @@ const md = window.markdownit({
 });
 md.use(window.markdownitTaskLists)
   .use(window.markdownitDeflist)
-  .use(window.markdownitFootnote);
+  .use(window.markdownitFootnote)
+  // No shortcuts: "8)" and ":/" are usually not meant as faces.
+  .use(window.markdownitEmoji, { shortcuts: {} });
+
+// Fenced blocks that are drawn rather than shown: ```mermaid, and ```!name for
+// a filter. They keep their source until `draw` replaces it.
+const plainFence = md.renderer.rules.fence;
+md.renderer.rules.fence = (tokens, index, ...rest) => {
+  const info = tokens[index].info.trim();
+  if (info !== 'mermaid' && !info.startsWith('!')) return plainFence(tokens, index, ...rest);
+  return '<pre data-draw="' + md.utils.escapeHtml(info) + '"><code>'
+    + md.utils.escapeHtml(tokens[index].content) + '</code></pre>\n';
+};
+
+// Mermaid is large, so it is loaded when a note first needs it.
+const nonce = document.currentScript.nonce;
+const dark = window.matchMedia('(prefers-color-scheme: dark)');
+let mermaidLoading;
+let diagrams = 0;
+
+function loadMermaid() {
+  mermaidLoading ||= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.nonce = nonce;
+    script.src = 'lib/mermaid.min.js';
+    script.onload = () => resolve(window.mermaid);
+    script.onerror = () => reject(new Error('Mermaid could not be loaded.'));
+    document.head.append(script);
+  });
+  return mermaidLoading;
+}
+
+async function mermaidHTML(source) {
+  const mermaid = await loadMermaid();
+  mermaid.initialize({
+    startOnLoad: false,
+    suppressErrorRendering: true,
+    theme: dark.matches ? 'dark' : 'default',
+  });
+  return (await mermaid.render('mermaid-' + diagrams++, source)).svg;
+}
+
+// A filter's SVG is shown as a picture, in which nothing can run; anything
+// else as text.
+async function filterHTML(name, source) {
+  const output = await window.webkit.messageHandlers.filter.postMessage({ name, source });
+  if (/^\s*(<\?xml[^>]*>\s*|<!DOCTYPE[^>]*>\s*|<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(output)) {
+    return '<img alt="" src="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(output) + '">';
+  }
+  return '<pre><code>' + md.utils.escapeHtml(output) + '</code></pre>';
+}
+
+// What each block last showed, so that typing elsewhere does not make it blink.
+const drawn = new Map();
+
+async function draw(pre, interactive) {
+  const info = pre.dataset.draw;
+  const source = pre.textContent;
+  const key = info + '\n' + source;
+  let shown = pre;
+  const show = (html) => {
+    const block = document.createElement('div');
+    block.className = 'drawn';
+    block.innerHTML = html;
+    if (interactive) block.querySelectorAll(':scope > pre').forEach(addCopyButton);
+    shown.replaceWith(block);
+    shown = block;
+  };
+  const before = drawn.get(key);
+  if (before !== undefined) show(before);
+  // A diagram depends on its source alone; the app knows if a filter changed.
+  if (before !== undefined && info === 'mermaid') return;
+  try {
+    const html = info === 'mermaid'
+      ? await mermaidHTML(source) : await filterHTML(info.slice(1).trim(), source);
+    if (drawn.size > 200) drawn.clear();
+    drawn.set(key, html);
+    if (html !== before) show(html);
+  } catch (error) {
+    drawn.delete(key);
+    const message = document.createElement('div');
+    message.className = 'draw-error';
+    message.textContent = error.message || String(error);
+    if (shown !== pre) shown.replaceWith(pre);
+    pre.before(message);
+  }
+}
 
 // Math is taken out before the rest of the Markdown can change it: "\\" and
 // "_" mean other things there.
@@ -155,12 +241,17 @@ function addCopyButton(pre) {
   block.append(pre, button);
 }
 
+let last;
+
 // `interactive` adds what only works on screen, in the app: export and print
-// leave it out.
+// leave it out. Done when every diagram and filter is drawn.
 function render(text, interactive) {
+  last = [text, interactive];
   out.innerHTML = md.render(text);
-  if (!interactive) return;
-  out.querySelectorAll('pre').forEach(addCopyButton);
+  if (interactive) out.querySelectorAll('pre:not([data-draw])').forEach(addCopyButton);
+  const done = Promise.all([...out.querySelectorAll('pre[data-draw]')]
+    .map((pre) => draw(pre, interactive)));
+  if (!interactive) return done;
   out.querySelectorAll('li[data-line] input.task-list-item-checkbox').forEach((box) => {
     box.disabled = false;
     box.addEventListener('click', (event) => {
@@ -169,7 +260,14 @@ function render(text, interactive) {
       tellApp({ toggleLine: Number(box.closest('li[data-line]').dataset.line) });
     });
   });
+  return done;
 }
+
+// Diagrams have the theme's colors drawn into them.
+dark.addEventListener('change', () => {
+  drawn.clear();
+  if (last) render(...last);
+});
 
 function setFontSize(pixels) {
   out.style.fontSize = pixels + 'px';

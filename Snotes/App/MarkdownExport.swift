@@ -13,8 +13,7 @@ final class MarkdownExport: NSObject, WKNavigationDelegate {
 
     /// - Parameter width: of the page's text, in points.
     private init(width: CGFloat) {
-        let configuration = WKWebViewConfiguration()
-        configuration.setURLSchemeHandler(PreviewResources(), forURLScheme: PreviewResources.scheme)
+        let configuration = PreviewResources.configuration()
         let frame = NSRect(x: 0, y: 0, width: width, height: 800)
         web = WKWebView(frame: frame, configuration: configuration)
         window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: true)
@@ -39,7 +38,7 @@ final class MarkdownExport: NSObject, WKNavigationDelegate {
         }
         // Waits for images and fonts, but not for ever for one that stalls.
         _ = try await web.callAsyncJavaScript("""
-            render(text);
+            await render(text);
             document.body.offsetHeight;
             const images = [...document.images].map((image) => image.complete
                 ? null : new Promise((done) => { image.onload = image.onerror = done; }));

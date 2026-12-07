@@ -55,8 +55,7 @@ private struct WebPreview: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> PreviewWebView {
-        let configuration = WKWebViewConfiguration()
-        configuration.setURLSchemeHandler(PreviewResources(), forURLScheme: PreviewResources.scheme)
+        let configuration = PreviewResources.configuration()
         configuration.userContentController.add(
             MessageForwarder(context.coordinator), name: "snotes"
         )
@@ -132,8 +131,12 @@ private struct WebPreview: NSViewRepresentable {
             }
             if let text, text != shownText {
                 shownText = text
-                web.callAsyncJavaScript("render(text, true)", arguments: ["text": text], in: nil, in: .page, completionHandler: nil)
-                if !keepsScroll { scroll() }
+                let follows = !keepsScroll
+                web.callAsyncJavaScript("await render(text, true)", arguments: ["text": text], in: nil, in: .page) { [weak self] _ in
+                    // Diagrams change the page's height once drawn.
+                    if follows { self?.scroll() }
+                }
+                if follows { scroll() }
                 keepsScroll = false
             }
         }

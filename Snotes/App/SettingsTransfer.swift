@@ -85,8 +85,7 @@ enum SettingsTransfer {
         alert.messageText = "Import the settings exported \(origin(of: file))?"
         alert.informativeText = "They replace the settings on this Mac."
         // Filters are commands, so they are shown before they are taken.
-        let changesFilters = file.filters.map { [$0.name, $0.command] }
-            != FilterSettings.filters.map { [$0.name, $0.command] }
+        let changesFilters = file.filters.map(described) != FilterSettings.filters.map(described)
         if changesFilters {
             let missing = (try? await FilterRunner.missingPrograms(
                 in: file.filters.map(\.command),
@@ -130,6 +129,11 @@ enum SettingsTransfer {
         }
     }
 
+    /// A filter without its id.
+    private static func described(_ filter: Filter) -> [String] {
+        [filter.name, filter.command, filter.inPreview == true ? "preview" : ""]
+    }
+
     static func origin(of file: SettingsFile) -> String {
         "from “\(file.computer)” on \(file.exported.formatted(date: .abbreviated, time: .shortened))"
     }
@@ -163,6 +167,9 @@ enum SettingsTransfer {
         for filter in filters {
             add("\(filter.name)\n", .boldSystemFont(ofSize: size))
             add("\(filter.command)\n", .monospacedSystemFont(ofSize: size, weight: .regular))
+            if filter.inPreview == true {
+                add("Runs in the Markdown preview\n", .systemFont(ofSize: size), .systemOrange)
+            }
             let absent = FilterRunner.programs(in: filter.command).filter(missing.contains)
             if !absent.isEmpty {
                 add("Not found: \(absent.joined(separator: ", "))\n", .systemFont(ofSize: size), .systemRed)

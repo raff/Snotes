@@ -104,46 +104,99 @@ struct FilterPicker: View {
     }
 }
 
+/// A filter being dragged to another place in the list. Plain data rather than
+/// text, which a text field would take if it were dropped there.
+private struct DraggedFilter: Codable, Transferable {
+    let id: UUID
+
+    static var transferRepresentation: some TransferRepresentation {
+        CodableRepresentation(contentType: .data)
+    }
+}
+
+private extension View {
+    /// A tooltip of AppKit's own: `help` shows none on a row of a List.
+    func tooltip(_ text: String) -> some View {
+        overlay(Tooltip(text: text)).accessibilityHint(text)
+    }
+}
+
+private struct Tooltip: NSViewRepresentable {
+    let text: String
+
+    /// Clicks go through it, to what it lies on.
+    private final class Clear: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+
+    func makeNSView(context: Context) -> NSView { Clear() }
+    func updateNSView(_ view: NSView, context: Context) { view.toolTip = text }
+}
+
 /// The filters list in Settings.
 struct FilterSettingsView: View {
     @State private var filters = FilterSettings.filters
 
     var body: some View {
         VStack(alignment: .leading) {
-            // A List, not a Form: only a List lets its rows be dragged.
+            // A List, not a Form: it shows where a dragged row will land. Only
+            // the handle is dragged, not by `onMove`, which takes clicks meant
+            // for the text fields.
             List {
                 ForEach($filters) { $filter in
                     HStack {
                         Image(systemName: "line.3.horizontal")
                             .foregroundStyle(.secondary)
-                            .help("Drag to reorder")
+                            .frame(height: 22)
+                            .contentShape(Rectangle())
+                            .tooltip("Drag to reorder")
+                            .draggable(DraggedFilter(id: filter.id))
                         TextField("Name", text: $filter.name)
                             .frame(width: 150)
                         TextField("Command", text: $filter.command)
                             .font(.body.monospaced())
                             .autocorrectionDisabled()
+                        Toggle("Run in Markdown preview", systemImage: "eye", isOn: Binding(
+                            get: { filter.inPreview == true },
+                            set: { filter.inPreview = $0 }
+                        ))
+                        .toggleStyle(.button)
+                        .labelStyle(.iconOnly)
+                        .tooltip("Let Markdown notes run this filter in the preview")
                         Button("Remove", systemImage: "minus.circle") {
                             filters.removeAll { $0.id == filter.id }
                         }
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
+                        .tooltip("Remove this filter")
                     }
                     .labelsHidden()
                 }
-                .onMove { filters.move(fromOffsets: $0, toOffset: $1) }
+                .dropDestination(for: DraggedFilter.self) { dragged, offset in
+                    guard let from = filters.firstIndex(where: { $0.id == dragged.first?.id }) else { return }
+                    filters.move(fromOffsets: [from], toOffset: offset)
+                }
             }
             HStack {
                 Button("Add Filter") { filters.append(Filter(name: "", command: "")) }
                 Spacer()
                 Button("Restore Defaults") { filters = Filter.defaults }
             }
-            Text("A filter is a shell command, run by /bin/sh with the selection (or the whole note) as its input. It finds programs with your shell’s PATH; aliases and shell functions are not available. Drag to reorder. Filters stay on this Mac unless you export your settings.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            // One line for each thing to know, so that it can be found.
+            VStack(alignment: .leading, spacing: 6) {
+                Text("A filter is a shell command, run by /bin/sh with the selection (or the whole note) as its input.")
+                Text("It finds programs with your shell’s PATH. Aliases and shell functions are not available.")
+                Text("\(Image(systemName: "eye")) lets a Markdown code block that starts with ```!name run the filter whenever it is shown.")
+                Text("\(Image(systemName: "line.3.horizontal")) can be dragged to reorder.")
+                Text("Filters stay on this Mac unless you export your settings.")
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .textFieldStyle(.roundedBorder)
         .padding()
-        .frame(width: 520, height: 360)
+        .frame(width: 520, height: 440)
         .onChange(of: filters) { FilterSettings.filters = filters }
         .onAppear { filters = FilterSettings.filters }
         .onReceive(NotificationCenter.default.publisher(for: .filtersImported)) { _ in

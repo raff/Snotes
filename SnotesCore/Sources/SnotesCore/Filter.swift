@@ -5,10 +5,18 @@ public struct Filter: Codable, Equatable, Identifiable, Sendable {
     public var id = UUID()
     public var name: String
     public var command: String
+    /// Whether a Markdown note may run it just by being shown. Optional, so
+    /// that filters saved before there was such a thing can still be read.
+    public var inPreview: Bool?
 
     public init(name: String, command: String) {
         self.name = name
         self.command = command
+    }
+
+    /// The filter a note's ```` ```!name ```` block runs, if allowed to.
+    public static func forPreview(named name: String, in filters: [Filter]) -> Filter? {
+        filters.first { $0.inPreview == true && $0.name.caseInsensitiveCompare(name) == .orderedSame }
     }
 
     public static let defaults = [

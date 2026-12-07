@@ -334,11 +334,18 @@ only, for all Markdown notes at once; both is the default.
 - **Rendering.** A `WKWebView` shows a page kept in the app's resources
   (`Resources/Preview`), served under its own URL scheme, `snotes-preview`, by
   `PreviewResources`. It uses markdown-it with task-list, definition-list and
-  footnote plugins, KaTeX for math, highlight.js for fenced code, and GitHub's
+  footnote and emoji plugins (names only, no emoticons), KaTeX for math, highlight.js for fenced code, and GitHub's
   stylesheet, so it follows the app's light or dark theme. The math rule takes
   `$…$` and `$$…$$` out before Markdown can change them (`\\` and `_` mean other
   things there); a `$` pair with spaces inside must look like TeX, so "$5 and
   $6" stays text. Headings get GitHub-style ids, so `#heading` links work.
+- **Diagrams and filters.** A ```` ```mermaid ```` block is drawn by Mermaid,
+  which is loaded when first needed. A ```` ```!name ```` block is the input of
+  the filter of that name: output that is SVG is shown as a picture, other
+  output as text. Only filters marked for the preview in Settings run, since
+  showing a note is enough to run them; the note never supplies the command. A
+  run is repeated only when its command or input changes. Errors are shown above
+  the block's source. Export and print wait for both.
 - **Line breaks.** A single newline inside a paragraph is a line break, as in a
   GitHub comment, and not a space as in strict CommonMark.
 - **Safety.** Raw HTML in a note is shown, but a content security policy with a
