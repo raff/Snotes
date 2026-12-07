@@ -47,7 +47,7 @@ public final class Expression: CustomStringConvertible {
     public typealias SymbolEvaluator = (_ args: [Double]) throws -> Double
 
     /// Type representing the arity (number of arguments) accepted by a function
-    public enum Arity: ExpressibleByIntegerLiteral, CustomStringConvertible, Hashable {
+    public enum Arity: ExpressibleByIntegerLiteral, CustomStringConvertible, Hashable, Sendable {
         /// An exact number of arguments
         case exactly(Int)
 
@@ -93,7 +93,7 @@ public final class Expression: CustomStringConvertible {
     }
 
     /// Symbols that make up an expression
-    public enum Symbol: CustomStringConvertible, Hashable {
+    public enum Symbol: CustomStringConvertible, Hashable, Sendable {
         /// A named variable
         case variable(String)
 
@@ -218,7 +218,7 @@ public final class Expression: CustomStringConvertible {
     }
 
     /// Options for configuring an expression
-    public struct Options: OptionSet {
+    public struct Options: OptionSet, Sendable {
         /// Disable optimizations such as constant substitution
         public static let noOptimize = Options(rawValue: 1 << 1)
 
@@ -397,7 +397,8 @@ public final class Expression: CustomStringConvertible {
         return characters.isEmpty
     }
 
-    private static var cache = [String: Subexpression]()
+    // Guarded by `lock`
+    nonisolated(unsafe) private static var cache = [String: Subexpression]()
     private static let lock = NSLock()
     private static func sync<T>(_ action: () -> T) -> T {
         lock.lock()
@@ -481,7 +482,7 @@ public final class Expression: CustomStringConvertible {
     }
 
     /// Standard math symbols
-    public static let mathSymbols: [Symbol: SymbolEvaluator] = {
+    nonisolated(unsafe) public static let mathSymbols: [Symbol: SymbolEvaluator] = {
         var symbols: [Symbol: SymbolEvaluator] = [:]
 
         // constants
@@ -524,7 +525,7 @@ public final class Expression: CustomStringConvertible {
     }()
 
     /// Standard boolean symbols
-    public static let boolSymbols: [Symbol: SymbolEvaluator] = {
+    nonisolated(unsafe) public static let boolSymbols: [Symbol: SymbolEvaluator] = {
         var symbols: [Symbol: SymbolEvaluator] = [:]
 
         // boolean constants

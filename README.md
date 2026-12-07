@@ -45,6 +45,9 @@ maybe; see the [roadmap](ROADMAP.md).
   epoch timestamps to dates and back; show a number in other bases; work out
   a sum (⌃⌘= writes `= result` after the selection or line). Nothing leaves
   your Mac
+- A calculator for the text of a note: `(1280 * 0.15) + 12`, functions such as
+  `sqrt` and `ln`, and dates, as in `today() + 30` or `date("2026-12-25") -
+  today()`. See [the calculator](CALCULATOR.md)
 - Back up your settings, filters and color swatches included, to the notes folder, and import them
   on the same or another Mac (Settings > Notes). Nothing changes until you
   import, and filters are shown for you to approve

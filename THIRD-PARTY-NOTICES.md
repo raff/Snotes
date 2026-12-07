@@ -9,7 +9,7 @@ sums.
 
 | Component | License |
 | --- | --- |
-| Expression 0.13.9 (Swift) | MIT |
+| Expression 0.13.9 (Swift, with AnyExpression, updated for Swift 6) | MIT |
 | markdown-it 14.1.0 | MIT |
 | markdown-it-deflist 3.0.0 | MIT |
 | markdown-it-footnote 4.0.0 | MIT |
