@@ -121,17 +121,19 @@ extension NoteStore {
 
     /// Handles what was dropped on the window: one file, or some text.
     func handleDrop(_ providers: [NSItemProvider]) -> Bool {
+        // Files are read from the drag pasteboard, as the text view does: the
+        // provider for a text file can offer only its text, losing its name.
+        let files = NSPasteboard(name: .drag).readObjects(
+            forClasses: [NSURL.self],
+            options: [.urlReadingFileURLsOnly: true]
+        ) as? [URL] ?? []
+        if !files.isEmpty {
+            importDropped(files, copyWithoutAsking: NSEvent.modifierFlags.contains(.option))
+            return true
+        }
         guard let provider = providers.first else { return false }
         guard providers.count == 1 else {
             errorMessage = "Drop one file at a time."
-            return true
-        }
-        let copyWithoutAsking = NSEvent.modifierFlags.contains(.option)
-        if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
-            _ = provider.loadObject(ofClass: URL.self) { url, _ in
-                guard let url else { return }
-                Task { @MainActor in self.importDropped([url], copyWithoutAsking: copyWithoutAsking) }
-            }
             return true
         }
         // Styled text (RTF, or HTML as from a web page) becomes a rich note.
