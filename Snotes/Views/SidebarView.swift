@@ -34,7 +34,8 @@ struct SidebarView: View {
         List(selection: selection) {
             // The file from outside the notes stays on top, search or not.
             if let file = viewer.file {
-                Label("[Read Only] \(file.url.lastPathComponent)", systemImage: "eye")
+                Label(file.url.lastPathComponent, systemImage: "eye")
+                    .accessibilityLabel("\(file.url.lastPathComponent), read only")
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .help(file.url.path(percentEncoded: false))
