@@ -165,6 +165,14 @@ lossy. Test with real Word documents before promising any of those.
       shows it, not as its source
 - [x] Keyboard shortcuts for Export as PDF (⌥⌘E) and Export as HTML (⌥⇧⌘E)
 
+## Viewing outside files
+
+- [x] View a text, Markdown or RTF file read only (File > Open, the Finder, or a
+      drop on the note's side), with Import to Notes; Snotes can be the default
+      Markdown viewer
+- [ ] Show pictures stored beside a viewed Markdown file
+- [ ] Reload a viewed file when it changes on disk
+
 ## Distribution
 
 - [x] Signed and notarized builds, so the app opens without warnings: `make release`

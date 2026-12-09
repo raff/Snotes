@@ -6,6 +6,7 @@ import SnotesCore
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let store = NoteStore(watchesFolder: true)
     let editors = EditorPool()
+    let viewer = FileViewer()
     private(set) lazy var search = NoteSearch(store: store)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -28,6 +29,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             name: NSWorkspace.willSleepNotification,
             object: nil
         )
+    }
+
+    /// Files opened from the Finder, the Dock or `open`.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        // One note pane, so one file.
+        if let url = urls.last { viewer.show(url, in: store) }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

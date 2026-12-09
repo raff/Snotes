@@ -51,33 +51,22 @@ final class NoteTextView: NSTextView {
     // A file dropped on a note becomes a note of its own, rather than being
     // inserted. Text dropped here still goes into the note.
 
-    private func droppedFiles(_ sender: NSDraggingInfo) -> [URL] {
-        sender.draggingPasteboard.readObjects(
-            forClasses: [NSURL.self],
-            options: [.urlReadingFileURLsOnly: true]
-        ) as? [URL] ?? []
-    }
-
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        droppedFiles(sender).isEmpty ? super.draggingEntered(sender) : .copy
+        sender.files.isEmpty ? super.draggingEntered(sender) : .copy
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        droppedFiles(sender).isEmpty ? super.draggingUpdated(sender) : .copy
+        sender.files.isEmpty ? super.draggingUpdated(sender) : .copy
     }
 
     override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        droppedFiles(sender).isEmpty ? super.prepareForDragOperation(sender) : true
+        sender.files.isEmpty ? super.prepareForDragOperation(sender) : true
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        let files = droppedFiles(sender)
+        let files = sender.files
         guard !files.isEmpty else { return super.performDragOperation(sender) }
-        NotificationCenter.default.post(
-            name: .importFiles,
-            object: nil,
-            userInfo: ["urls": files, "copy": NSEvent.modifierFlags.contains(.option)]
-        )
+        NotificationCenter.default.post(name: .viewFiles, object: files)
         return true
     }
 
@@ -274,5 +263,15 @@ final class NoteTextView: NSTextView {
         let line = NSRect(x: 0, y: caret.minY, width: bounds.width, height: caret.height)
         NSColor.labelColor.withAlphaComponent(0.06).setFill()
         line.intersection(rect).fill()
+    }
+}
+
+extension NSDraggingInfo {
+    /// The files being dragged, if any.
+    @MainActor var files: [URL] {
+        draggingPasteboard.readObjects(
+            forClasses: [NSURL.self],
+            options: [.urlReadingFileURLsOnly: true]
+        ) as? [URL] ?? []
     }
 }

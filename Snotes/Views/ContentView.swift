@@ -7,6 +7,7 @@ struct ContentView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(NoteStore.self) private var store
     @Environment(NoteSearch.self) private var search
+    @Environment(FileViewer.self) private var viewer
     let editors: EditorPool
     @State private var noteToRename: Note.ID?
     @State private var columns = NavigationSplitViewVisibility.automatic
@@ -24,14 +25,14 @@ struct ContentView: View {
                 ),
                 presenting: store.errorMessage
             ) { _ in } message: { Text($0) }
-            .task { store.open() }
-            // Files and text dropped on the sidebar. The text view takes files
-            // dropped on a note, and still inserts text dropped there.
+            // Opening a file from the Finder may have done it already.
+            .task { if store.state == .loading { store.open() } }
+            // Files and text dropped on the sidebar become notes. Files dropped
+            // on the note's side are only viewed; its text view still inserts
+            // text dropped there.
             .onDrop(of: [.fileURL, .rtf, .html, .plainText], isTargeted: nil) { store.handleDrop($0) }
-            .onReceive(NotificationCenter.default.publisher(for: .importFiles)) {
-                if let urls = $0.userInfo?["urls"] as? [URL] {
-                    store.importDropped(urls, copyWithoutAsking: $0.userInfo?["copy"] as? Bool ?? false)
-                }
+            .onReceive(NotificationCenter.default.publisher(for: .viewFiles)) {
+                view($0.object as? [URL] ?? [])
             }
             .onChange(of: store.state) { search.query = "" }
             .onReceive(NotificationCenter.default.publisher(for: .searchAllNotes)) { _ in
@@ -53,6 +54,15 @@ struct ContentView: View {
             )) { _ in
                 if store.state != .loading { store.refresh() }
             }
+    }
+
+    /// Shows the last of some dropped files: there is one pane for them.
+    @discardableResult
+    private func view(_ urls: [URL]) -> Bool {
+        guard let url = urls.last else { return false }
+        // After the drop has finished, so that its feedback goes away first.
+        DispatchQueue.main.async { viewer.show(url, in: store) }
+        return true
     }
 
     /// The space between the sidebar and the line next to it, in light mode with
@@ -92,6 +102,13 @@ struct ContentView: View {
                     leadingInset: separatorInset
                 )
                     .padding(.leading, separatorInset)
+                    // What the text view and preview do not cover.
+                    .onDrop(of: [.fileURL], isTargeted: nil) { _ in
+                        view(NSPasteboard(name: .drag).readObjects(
+                            forClasses: [NSURL.self],
+                            options: [.urlReadingFileURLsOnly: true]
+                        ) as? [URL] ?? [])
+                    }
                     .overlay(alignment: .top) {
                         if !tint.isDefault {
                             // The title bar above the note.

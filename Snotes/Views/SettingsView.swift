@@ -54,6 +54,11 @@ struct SettingsView: View {
                 }
                 Toggle("Highlight current line", isOn: $highlightsCurrentLine)
             }
+            Section("Files") {
+                Button("Make Snotes the Default Markdown Viewer") {
+                    Task { await FileViewer.becomeDefault() }
+                }
+            }
             Section("Rich notes") {
                 Toggle("Only fonts that come with macOS", isOn: $richSystemFontsOnly)
                 Picker("Font", selection: $richFontFamily) {

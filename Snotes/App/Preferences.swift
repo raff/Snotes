@@ -120,6 +120,12 @@ struct PaneTint: Equatable {
         isDefault ? theme : prefersLightText(onRGB: rgb) ? .dark : .light
     }
 
+    /// For text and icons that the title bar does not color by itself.
+    func titleBarText(in theme: ColorScheme, active: ControlActiveState) -> Color {
+        (colorScheme(in: theme) == .dark ? Color.white : .black)
+            .opacity(active == .inactive ? 0.35 : 0.85)
+    }
+
     var color: Color {
         guard isDefault else { return Color(nsColor: Self.nsColor(rgb)) }
         // Sets the note list apart from the editor in light mode, where both

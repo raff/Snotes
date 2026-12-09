@@ -15,12 +15,15 @@ final class PreviewResources: NSObject, WKURLSchemeHandler {
     private let nonce = UUID().uuidString
 
     /// For a web view that shows the page.
-    static func configuration() -> WKWebViewConfiguration {
+    /// - Parameter runsFilters: false for text that is not one of the notes.
+    static func configuration(runsFilters: Bool = true) -> WKWebViewConfiguration {
         let configuration = WKWebViewConfiguration()
         configuration.setURLSchemeHandler(PreviewResources(), forURLScheme: scheme)
-        configuration.userContentController.addScriptMessageHandler(
-            PreviewFilters(), contentWorld: .page, name: "filter"
-        )
+        if runsFilters {
+            configuration.userContentController.addScriptMessageHandler(
+                PreviewFilters(), contentWorld: .page, name: "filter"
+            )
+        }
         return configuration
     }
 

@@ -12,6 +12,7 @@ struct SnotesApp: App {
             ContentView(editors: delegate.editors)
                 .environment(delegate.store)
                 .environment(delegate.search)
+                .environment(delegate.viewer)
                 .frame(minWidth: 600, minHeight: 360)
         }
         .defaultSize(width: 1000, height: 700)
@@ -21,7 +22,8 @@ struct SnotesApp: App {
             NoteCommands(
                 store: delegate.store,
                 search: delegate.search,
-                editors: delegate.editors
+                editors: delegate.editors,
+                viewer: delegate.viewer
             )
         }
 

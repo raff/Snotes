@@ -29,6 +29,8 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
+        # Merged into the generated one: the kinds of file the app opens.
+        INFOPLIST_FILE: Resources/Info.plist
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Ad-hoc "Sign to Run Locally"; no developer team needed.

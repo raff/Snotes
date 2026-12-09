@@ -55,6 +55,12 @@ maybe; see the [roadmap](ROADMAP.md).
   import, and filters are shown for you to approve
 - Export a note as PDF (⌥⌘E) or HTML (⌥⇧⌘E), and print it; a Markdown note comes out as its
   preview shows it
+- View a text or Markdown file from anywhere, read only, with File > Open (⌘O),
+  from the Finder or by dropping it on the note, and import it with the button
+  above it. It stays at the top of the list until you open another, close it
+  (⇧⌘W, or right-click) or quit. Settings > General makes Snotes the default
+  Markdown viewer. Filters do not run there, and pictures stored beside a file
+  are not shown
 - Copy a text file in with File > Import (⇧⌘I), or drag it onto the list; File >
   Export (⇧⌘E) saves a copy of a note's file somewhere else
 - Text is never altered behind your back: no smart quotes, smart dashes or
@@ -137,6 +143,7 @@ open -n path/to/Snotes.app --args -notesFolderPath /path/to/folder
 | `SnotesCore/` | Swift package: notes, storage, autosave and text decoding, with no UI code |
 | `Snotes/` | The Mac app (SwiftUI, with AppKit text views as the editors) |
 | `Resources/Preview/` | The Markdown preview page, with its bundled libraries (see [notices](THIRD-PARTY-NOTICES.md)) |
+| `Resources/Info.plist` | The kinds of file the app opens |
 | `project.yml` | XcodeGen project definition |
 | `Makefile` | Build, test and install commands |
 | `scripts/` | The script that draws the app icon |

@@ -3,8 +3,8 @@ import SnotesCore
 import UniformTypeIdentifiers
 
 extension Notification.Name {
-    /// Files dropped on the text view; `userInfo` has `urls` and `copy`.
-    static let importFiles = Notification.Name("importFiles")
+    /// Files dropped on a text view or preview; the object is their `[URL]`.
+    static let viewFiles = Notification.Name("viewFiles")
 }
 
 extension NoteStore {

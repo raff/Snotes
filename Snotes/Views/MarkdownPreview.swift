@@ -45,17 +45,18 @@ struct MarkdownPreview: View {
     }
 }
 
-private struct WebPreview: NSViewRepresentable {
+struct WebPreview: NSViewRepresentable {
     let text: String
     let fontSize: Double
     let editorScroll: NSScrollView?
     /// The note's editor, which a click on a task changes.
     let textView: () -> NSTextView?
+    var runsFilters = true
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> PreviewWebView {
-        let configuration = PreviewResources.configuration()
+        let configuration = PreviewResources.configuration(runsFilters: runsFilters)
         configuration.userContentController.add(
             MessageForwarder(context.coordinator), name: "snotes"
         )
@@ -216,8 +217,28 @@ private struct WebPreview: NSViewRepresentable {
 
 /// After a click in the preview it has the keyboard, so Undo and Redo are passed
 /// on to the editor.
-private final class PreviewWebView: WKWebView, NSMenuItemValidation {
+final class PreviewWebView: WKWebView, NSMenuItemValidation {
     weak var coordinator: WebPreview.Coordinator?
+
+    // A file dropped here is viewed; the web view would load it in its own way.
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        sender.files.isEmpty ? super.draggingEntered(sender) : .copy
+    }
+
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        sender.files.isEmpty ? super.draggingUpdated(sender) : .copy
+    }
+
+    override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        sender.files.isEmpty ? super.prepareForDragOperation(sender) : true
+    }
+
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        let files = sender.files
+        guard !files.isEmpty else { return super.performDragOperation(sender) }
+        NotificationCenter.default.post(name: .viewFiles, object: files)
+        return true
+    }
 
     @objc func undo(_ sender: Any?) { coordinator?.undo(redo: false) }
     @objc func redo(_ sender: Any?) { coordinator?.undo(redo: true) }

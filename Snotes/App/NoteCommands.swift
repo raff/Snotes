@@ -14,6 +14,7 @@ struct NoteActions {
 }
 
 extension KeyboardShortcut {
+    static let closeFile = KeyboardShortcut("w", modifiers: [.command, .shift])
     static let toggleFavorite = KeyboardShortcut("d")
     static let moveFavoriteUp = KeyboardShortcut(.upArrow, modifiers: [.command, .control])
     static let moveFavoriteDown = KeyboardShortcut(.downArrow, modifiers: [.command, .control])
@@ -33,6 +34,7 @@ struct NoteCommands: Commands {
     let store: NoteStore
     let search: NoteSearch
     let editors: EditorPool
+    let viewer: FileViewer
     @FocusedValue(\.noteActions) private var actions
     @Environment(\.openWindow) private var openWindow
     @AppStorage(PreferenceKey.showsStatusBar) private var showsStatusBar = true
@@ -153,6 +155,14 @@ struct NoteCommands: Commands {
                 store.newNote(focusing: editors)
             }
             .keyboardShortcut("n")
+            Button("Open…") {
+                showWindow()
+                viewer.showWithPanel(in: store)
+            }
+            .keyboardShortcut("o")
+            Button("Close File") { viewer.close(in: store) }
+                .keyboardShortcut(.closeFile)
+                .disabled(viewer.file == nil)
             // Each format has a fixed shortcut, whichever one New Note makes.
             ForEach(NoteFormat.allCases, id: \.self) { format in
                 Button("New \(format.menuName) Note") {

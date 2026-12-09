@@ -61,11 +61,13 @@ collaborating with other people.
 | Markdown preview | ⌥⌘P, the View menu, or the toolbar button cycle through editor only, both, and preview only (section 8) |
 | Encode, decode | ⌃⌘E, Edit > Encode/Decode Selection… or right-click in the note (section 9) |
 | Export, print | File > Export as PDF… (⌥⌘E), Export as HTML… (⌥⇧⌘E), Print… (⌘P) (section 9) |
-| Import | File > Import… (⇧⌘I; copies), or drop a text file on the list or on a note (asks copy or move; ⌥ copies); drop text on the list for a new note |
+| Import | File > Import… (⇧⌘I; copies), or drop a text file on the list (asks copy or move; ⌥ copies); drop text on the list for a new note |
+| View an outside file | File > Open… (⌘O), the Finder, or drop it on the note's side; ⇧⌘W closes it |
 | Export a copy | File > Export… (⇧⌘E) saves the note's file outside the notes folder (section 9) |
 
 - There is no "open" or "closed" state (unlike BBEdit's open-documents list):
-  every note in the folder is listed.
+  every note in the folder is listed. The one exception is a viewed outside
+  file (section 9), listed above them until closed.
 - In light mode the sidebar is tinted grey, with a line a little apart from it
   before the editor, because the system's two backgrounds are hard to tell
   apart. A color picker in Settings tints the title bar, the sidebar and the status
@@ -409,7 +411,11 @@ only, for all Markdown notes at once; both is the default.
   in a web view that is never on screen (`MarkdownExport`). It always uses the
   light theme. The HTML is one file, with the styles and any math fonts inside
   it, and runs no scripts.
-- **Import.** Dropping a text file on the sidebar or a note asks whether to copy
+- **Viewing.** A file from outside the notes is shown read only in place of a
+  note, and listed above the notes until another is opened, it is closed, or the
+  app quits. Markdown is rendered as in the preview, but runs no filters, since
+  the file may come from anyone. One file at a time.
+- **Import.** Dropping a text file on the sidebar asks whether to copy
   or move it (⌥ copies without asking). Any file whose content is text counts,
   whatever its extension; an `.rtf` file must be valid RTF. One file at a time.
   Text dropped on the sidebar becomes a new note: rich if it has styling (bold, a
@@ -421,6 +427,9 @@ only, for all Markdown notes at once; both is the default.
 
 ## 10. Building and distribution
 
+- The kinds of file the app opens are in `Resources/Info.plist`, merged into the
+  generated one: it is a viewer for Markdown, and an alternate one for other
+  text and RTF. Settings > General makes it the default for Markdown.
 - `make` builds a universal app signed to run locally (ad hoc). `make release`
   signs with a Developer ID Application certificate and the hardened runtime,
   submits it to Apple's notary service, staples the ticket and zips the result.
@@ -456,9 +465,9 @@ Snotes/              Mac app
   Views/               ContentView, SidebarView, NoteDetailView, TitleField,
                        EditorView, FormatBar, CodingPanel, StatusBar, SearchField,
                        SettingsView, MarkdownPreview, MarkdownSplitView,
-                       MarkdownSplitCoordinator
+                       MarkdownSplitCoordinator, FileViewer
 Resources/           Preview/ (the Markdown preview page and its libraries),
-                     Credits.html (About window)
+                     Credits.html (About window), Info.plist (file types)
 scripts/              make-icon.swift (draws the app icon)
 project.yml           XcodeGen project definition
 Makefile              build, test, install, release

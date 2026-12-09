@@ -4,6 +4,7 @@ import SwiftUI
 
 struct NoteDetailView: View {
     @Environment(NoteStore.self) private var store
+    @Environment(FileViewer.self) private var viewer
     let editors: EditorPool
     @Binding var noteToRename: Note.ID?
     /// How far the pane's content has been moved right, so the title can follow.
@@ -117,6 +118,8 @@ struct NoteDetailView: View {
                 .frame(minWidth: 120, idealWidth: 360, maxWidth: 360)
                 .padding(.leading, leadingInset)
             }
+        } else if let file = viewer.file, store.selection == nil {
+            FileView(file: file, leadingInset: leadingInset)
         } else {
             ContentUnavailableView("No Note Selected", systemImage: "doc.text")
                 .navigationTitle("Snotes")
@@ -132,8 +135,7 @@ struct NoteDetailView: View {
                 // not the title bar's.
                 Image(systemName: "sidebar.right")
                     .foregroundStyle(
-                        (PaneTint(rgb: paneColor).colorScheme(in: colorScheme) == .dark ? Color.white : .black)
-                            .opacity(activeState == .inactive ? 0.35 : 0.85)
+                        PaneTint(rgb: paneColor).titleBarText(in: colorScheme, active: activeState)
                     )
             }
         }
@@ -141,7 +143,7 @@ struct NoteDetailView: View {
     }
 }
 
-private extension View {
+extension View {
     /// Shows `field` in the toolbar in place of the window's title text. The
     /// window keeps its name for the Window menu and Mission Control.
     @ViewBuilder

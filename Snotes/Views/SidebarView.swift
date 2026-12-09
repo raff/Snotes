@@ -5,9 +5,11 @@ import SwiftUI
 struct SidebarView: View {
     @Environment(NoteStore.self) private var store
     @Environment(NoteSearch.self) private var search
+    @Environment(FileViewer.self) private var viewer
     let editors: EditorPool
     @Binding var noteToRename: Note.ID?
     @Binding var wantsSearchFocus: Bool
+    @FocusState private var isListFocused: Bool
 
     /// A note in the list: any note, or a search result.
     private struct Row: Identifiable {
@@ -24,25 +26,40 @@ struct SidebarView: View {
         }
     }
 
+    /// The row of the viewed file. No note's name has a slash.
+    private static let fileID = "/file"
+
     var body: some View {
         @Bindable var search = search
         List(selection: selection) {
+            // The file from outside the notes stays on top, search or not.
+            if let file = viewer.file {
+                Label("[Read Only] \(file.url.lastPathComponent)", systemImage: "eye")
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(file.url.path(percentEncoded: false))
+                    .tag(Self.fileID)
+                separator
+            }
             // Favorites lead the list. Their order can be changed only when all
             // of them are shown.
             let favorites = search.isActive ? 0 : store.favoriteNotes.count
             ForEach(rows.prefix(favorites)) { noteRow($0) }
                 .onMove(perform: moveFavorites)
             if favorites > 0 && favorites < rows.count {
-                // A row of its own: a Divider here would be hard to space.
-                Color(nsColor: .separatorColor)
-                    .frame(height: 1)
-                    .selectionDisabled()
-                    .accessibilityHidden(true)
+                separator
             }
             ForEach(rows.dropFirst(favorites)) { noteRow($0) }
         }
         .contextMenu(forSelectionType: Note.ID.self) { ids in
-            if let id = ids.first {
+            if ids.contains(Self.fileID), let file = viewer.file {
+                Button("Close File") { viewer.close(in: store) }
+                    .keyboardShortcut(.closeFile)
+                Divider()
+                Button("Show in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([file.url])
+                }
+            } else if let id = ids.first {
                 // Shortcuts are shown here as a reminder; the File menu's items
                 // act on them.
                 Button(store.isFavorite(id) ? "Remove from Favorites" : "Add to Favorites") {
@@ -85,6 +102,13 @@ struct SidebarView: View {
             rename(id)
             return .handled
         }
+        .focused($isListFocused)
+        // Without the keyboard, the file's row would look inactive.
+        .onChange(of: viewer.timesShown, initial: true) {
+            guard viewer.file != nil, store.selection == nil else { return }
+            // After the window has given the keyboard to the search field.
+            DispatchQueue.main.async { isListFocused = true }
+        }
         .focusedValue(\.noteActions, actions)
         .overlay { emptyListMessage }
         .safeAreaInset(edge: .top, spacing: 0) { searchField }
@@ -94,6 +118,14 @@ struct SidebarView: View {
         .onChange(of: search.query) { reveal(forFind: false) }
         .onChange(of: search.isRegex) { reveal(forFind: false) }
         .onChange(of: store.selection) { reveal(forFind: true) }
+    }
+
+    /// A row of its own: a Divider here would be hard to space.
+    private var separator: some View {
+        Color(nsColor: .separatorColor)
+            .frame(height: 1)
+            .selectionDisabled()
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder private var emptyListMessage: some View {
@@ -175,12 +207,14 @@ struct SidebarView: View {
 
     private var selection: Binding<Note.ID?> {
         Binding(
-            get: { store.selection },
+            // With no note selected, the file is what shows.
+            get: { store.selection ?? (viewer.file == nil ? nil : Self.fileID) },
             set: { id in
                 // The list reports no selection when the open note is not among
                 // the results; it stays open.
                 if id == nil && search.isActive { return }
-                store.selection = id
+                if id == Self.fileID { viewer.returnTo = store.selection ?? viewer.returnTo }
+                store.selection = id == Self.fileID ? nil : id
             }
         )
     }
