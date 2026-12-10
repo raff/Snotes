@@ -361,6 +361,11 @@ only, for all Markdown notes at once; both is the default.
   Undo takes back (also while the preview has the keyboard); the preview stays
   where it is. A click is ignored if the text has changed since the preview was
   drawn. Export and print have neither.
+- **Copying from the preview.** Every block carries the source lines it came
+  from (`data-src`). ⌘C puts those lines, for every block the selection touches,
+  on the clipboard as plain text, so a paste into a note gives Markdown, not
+  the rendered words; the selection's HTML goes alongside it for rich-text apps.
+  Whole blocks, never part of one: half a paragraph copies the paragraph.
 - **Following the editor.** After an edit, the preview waits 0.15 s and then
   receives the whole text; the first time it does not wait. It scrolls to the
   same relative position as the editor.
@@ -528,3 +533,4 @@ Rules that keep later features cheap:
 | 2026-12-03 | Settings can be exported to the notes folder and imported by hand, filters included once their commands are approved. They are not shared otherwise |
 | 2026-12-04 | The preview can check off tasks and copy code. The note's text stays the only source, and the editor gets no controls of its own |
 | 2026-12-04 | Closing the window leaves the app running, for quick visits: the Dock icon brings it back, ⌘Q quits. Commands that make or import a note reopen it |
+| 2026-12-10 | Copying from the preview gives the Markdown of the blocks selected, not the rendered text, rather than a read-only editor beside an outside file's preview |

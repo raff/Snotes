@@ -25,9 +25,21 @@ const plainFence = md.renderer.rules.fence;
 md.renderer.rules.fence = (tokens, index, ...rest) => {
   const info = tokens[index].info.trim();
   if (info !== 'mermaid' && !info.startsWith('!')) return plainFence(tokens, index, ...rest);
-  return '<pre data-draw="' + md.utils.escapeHtml(info) + '"><code>'
+  return '<pre data-draw="' + md.utils.escapeHtml(info) + '"' + srcAttr(tokens[index]) + '><code>'
     + md.utils.escapeHtml(tokens[index].content) + '</code></pre>\n';
 };
+
+// The lines of the source a block came from, "start,end", so that a copy can
+// take its Markdown.
+function srcAttr(token) {
+  return token.map ? ' data-src="' + token.map.join(',') + '"' : '';
+}
+
+md.core.ruler.push('source_lines', (state) => {
+  for (const token of state.tokens) {
+    if (token.map && token.nesting >= 0) token.attrSet('data-src', token.map.join(','));
+  }
+});
 
 // Mermaid is large, so it is loaded when a note first needs it.
 const nonce = document.currentScript.nonce;
@@ -78,6 +90,7 @@ async function draw(pre, interactive) {
   const show = (html) => {
     const block = document.createElement('div');
     block.className = 'drawn';
+    if (pre.dataset.src) block.dataset.src = pre.dataset.src;
     block.innerHTML = html;
     if (interactive) block.querySelectorAll(':scope > pre').forEach(addCopyButton);
     shown.replaceWith(block);
@@ -182,7 +195,7 @@ md.inline.ruler.before('escape', 'math_inline', (state, silent) => {
 });
 
 md.renderer.rules.math_block = (tokens, index) =>
-  '<div class="katex-display">' + mathHTML(tokens[index].content, true) + '</div>\n';
+  '<div class="katex-display"' + srcAttr(tokens[index]) + '>' + mathHTML(tokens[index].content, true) + '</div>\n';
 md.renderer.rules.math_inline = (tokens, index) =>
   mathHTML(tokens[index].content, tokens[index].meta.display);
 
@@ -262,6 +275,44 @@ function render(text, interactive) {
   });
   return done;
 }
+
+// A copy takes the Markdown of the blocks the selection touches, whole, so
+// that it pastes into a note as it was written. Apps that take rich text get
+// the selection as shown.
+document.addEventListener('copy', (event) => {
+  const selection = window.getSelection();
+  if (!last || selection.isCollapsed || !selection.rangeCount) return;
+  const range = selection.getRangeAt(0);
+  // Not a block the selection only ends at the start of, as after a triple click.
+  const touched = [...out.querySelectorAll('[data-src]')].filter((element) => {
+    const contents = document.createRange();
+    contents.selectNodeContents(element);
+    return range.compareBoundaryPoints(Range.START_TO_END, contents) > 0
+      && range.compareBoundaryPoints(Range.END_TO_START, contents) < 0;
+  });
+  if (!touched.length) return;
+  // The innermost block at each end of the selection; else, for an end
+  // between blocks, the outermost lines of the innermost blocks selected.
+  const at = (node, offset, after) => {
+    if (node.nodeType === Node.ELEMENT_NODE) node = node.childNodes[after ? offset - 1 : offset] || node;
+    for (; node && node !== out; node = node.parentNode) {
+      if (touched.includes(node)) return node.dataset.src.split(',').map(Number);
+    }
+  };
+  const leaves = touched.filter((element) =>
+    !touched.some((other) => other !== element && element.contains(other)))
+    .map((element) => element.dataset.src.split(',').map(Number));
+  const start = (at(range.startContainer, range.startOffset, false)
+    || [Math.min(...leaves.map(([from]) => from))])[0];
+  const end = (at(range.endContainer, range.endOffset, true)
+    || [0, Math.max(...leaves.map(([, to]) => to))])[1];
+  const html = document.createElement('div');
+  html.append(range.cloneContents());
+  event.clipboardData.setData('text/plain',
+    last[0].split(/\r\n?|\n/).slice(start, end).join('\n').replace(/\n+$/, ''));
+  event.clipboardData.setData('text/html', html.innerHTML);
+  event.preventDefault();
+});
 
 // Diagrams have the theme's colors drawn into them.
 dark.addEventListener('change', () => {

@@ -38,7 +38,9 @@ maybe; see the [roadmap](ROADMAP.md).
   images, math, syntax-colored code, `:emoji:` names and Mermaid diagrams. A
   code block marked `!name` shows the output of that filter (SVG as a picture),
   once you allow the filter to run there in Settings. Click a task's checkbox there to check
-  it off in the note, and copy a code block with its button
+  it off in the note, and copy a code block with its button. Copying from the
+  preview copies the Markdown of the blocks selected, so it pastes into a note
+  as written (rich-text apps still get it as shown)
 - Filters: run the selection, or the whole note, through a shell command such
   as `sort` or `jq` (⌃⌘K replaces the text, ⌥⌘K puts the output in a new note).
   Add your own, and drag them into order, in Settings
