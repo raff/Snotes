@@ -35,8 +35,8 @@ maybe; see the [roadmap](ROADMAP.md).
 - Markdown notes: a preview beside the editor that follows your typing and
   scrolling (⌥⌘P cycles between editor, both and preview). It renders
   GitHub-style Markdown: tables, task lists, footnotes, definition lists,
-  images, math, syntax-colored code, `:emoji:` names and Mermaid diagrams. A
-  code block marked `!name` shows the output of that filter (SVG as a picture),
+  images, math, syntax-colored code, `:emoji:` names, Mermaid diagrams and
+  music in ABC notation (a code block marked `abc`). A code block marked `!name` shows the output of that filter (SVG as a picture),
   once you allow the filter to run there in Settings. Click a task's checkbox there to check
   it off in the note, and copy a code block with its button. Copying from the
   preview copies the Markdown of the blocks selected, so it pastes into a note

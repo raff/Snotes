@@ -19,12 +19,12 @@ md.use(window.markdownitTaskLists)
   // No shortcuts: "8)" and ":/" are usually not meant as faces.
   .use(window.markdownitEmoji, { shortcuts: {} });
 
-// Fenced blocks that are drawn rather than shown: ```mermaid, and ```!name for
-// a filter. They keep their source until `draw` replaces it.
+// Fenced blocks that are drawn rather than shown: ```mermaid, ```abc for music,
+// and ```!name for a filter. They keep their source until `draw` replaces it.
 const plainFence = md.renderer.rules.fence;
 md.renderer.rules.fence = (tokens, index, ...rest) => {
   const info = tokens[index].info.trim();
-  if (info !== 'mermaid' && !info.startsWith('!')) return plainFence(tokens, index, ...rest);
+  if (info !== 'mermaid' && info !== 'abc' && !info.startsWith('!')) return plainFence(tokens, index, ...rest);
   return '<pre data-draw="' + md.utils.escapeHtml(info) + '"' + srcAttr(tokens[index]) + '><code>'
     + md.utils.escapeHtml(tokens[index].content) + '</code></pre>\n';
 };
@@ -41,32 +41,59 @@ md.core.ruler.push('source_lines', (state) => {
   }
 });
 
-// Mermaid is large, so it is loaded when a note first needs it.
+// Mermaid and abcjs are large, so each is loaded when a note first needs it.
 const nonce = document.currentScript.nonce;
 const dark = window.matchMedia('(prefers-color-scheme: dark)');
-let mermaidLoading;
+const libraries = new Map();
 let diagrams = 0;
 
-function loadMermaid() {
-  mermaidLoading ||= new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.nonce = nonce;
-    script.src = 'lib/mermaid.min.js';
-    script.onload = () => resolve(window.mermaid);
-    script.onerror = () => reject(new Error('Mermaid could not be loaded.'));
-    document.head.append(script);
-  });
-  return mermaidLoading;
+function load(file) {
+  if (!libraries.has(file)) {
+    libraries.set(file, new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.nonce = nonce;
+      script.src = 'lib/' + file;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error(file + ' could not be loaded.'));
+      document.head.append(script);
+    }));
+  }
+  return libraries.get(file);
 }
 
 async function mermaidHTML(source) {
-  const mermaid = await loadMermaid();
+  await load('mermaid.min.js');
+  const mermaid = window.mermaid;
   mermaid.initialize({
     startOnLoad: false,
     suppressErrorRendering: true,
     theme: dark.matches ? 'dark' : 'default',
   });
   return (await mermaid.render('mermaid-' + diagrams++, source)).svg;
+}
+
+// One picture for each tune of the block.
+async function abcHTML(source) {
+  await load('abcjs-basic.min.js');
+  // abcjs measures its text, so it has to draw on the page: out of sight.
+  const sheet = document.createElement('div');
+  sheet.style.cssText = 'position: absolute; visibility: hidden';
+  const tunes = Array.from({ length: window.ABCJS.numberOfTunes(source) },
+    () => sheet.appendChild(document.createElement('div')));
+  document.body.append(sheet);
+  try {
+    window.ABCJS.renderAbc(tunes, source);
+    // A viewBox lets a wide score shrink to fit, and abcjs sets the size of
+    // its container, which would clip it then.
+    return tunes.map((tune) => {
+      const svg = tune.querySelector('svg');
+      if (!svg) return '';
+      svg.setAttribute('viewBox', '0 0 ' + svg.getAttribute('width') + ' ' + svg.getAttribute('height'));
+      return svg.outerHTML;
+    }).join('');
+  } finally {
+    sheet.remove();
+  }
 }
 
 // A filter's SVG is shown as a picture, in which nothing can run; anything
@@ -98,11 +125,13 @@ async function draw(pre, interactive) {
   };
   const before = drawn.get(key);
   if (before !== undefined) show(before);
-  // A diagram depends on its source alone; the app knows if a filter changed.
-  if (before !== undefined && info === 'mermaid') return;
+  // Diagrams and music depend on their source alone; the app knows if a filter
+  // changed.
+  const builtIn = { mermaid: mermaidHTML, abc: abcHTML }[info];
+  if (before !== undefined && builtIn) return;
   try {
-    const html = info === 'mermaid'
-      ? await mermaidHTML(source) : await filterHTML(info.slice(1).trim(), source);
+    const html = builtIn
+      ? await builtIn(source) : await filterHTML(info.slice(1).trim(), source);
     if (drawn.size > 200) drawn.clear();
     drawn.set(key, html);
     if (html !== before) show(html);

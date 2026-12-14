@@ -341,8 +341,10 @@ only, for all Markdown notes at once; both is the default.
   `$…$` and `$$…$$` out before Markdown can change them (`\\` and `_` mean other
   things there); a `$` pair with spaces inside must look like TeX, so "$5 and
   $6" stays text. Headings get GitHub-style ids, so `#heading` links work.
-- **Diagrams and filters.** A ```` ```mermaid ```` block is drawn by Mermaid,
-  which is loaded when first needed. A ```` ```!name ```` block is the input of
+- **Diagrams, music and filters.** A ```` ```mermaid ```` block is drawn by
+  Mermaid and an ```` ```abc ```` block by abcjs, one picture for each tune, with
+  no playback (it would fetch instrument sounds from the network). Each library
+  is loaded when first needed. A ```` ```!name ```` block is the input of
   the filter of that name: output that is SVG is shown as a picture, other
   output as text. Only filters marked for the preview in Settings run, since
   showing a note is enough to run them; the note never supplies the command. A
